@@ -1,17 +1,17 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from models.enums import CaseSeverity, Priority, CaseStatus
 
 
 @dataclass
-class InvestigationCase:
-    report_id: str
+class Case:
+    report_id: UUID
     severity: CaseSeverity
     priority: Priority
 
-    case_id: str = field(default_factory=lambda: str(uuid4()))
+    case_id: UUID = field(default_factory=uuid4)
     status: CaseStatus = CaseStatus.OPEN
 
     root_cause: dict = field(default_factory=lambda: {
@@ -26,3 +26,4 @@ class InvestigationCase:
     )
 
     closed_at: datetime | None = None
+    closing_note: str | None = None
