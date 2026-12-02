@@ -2,9 +2,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID, uuid4
-
-from enums import EventType, SeverityEstimate
-
+from models.enums import EventType, SeverityEstimate
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -20,4 +18,5 @@ class EventReport:
     narrative: str
     report_id: UUID = field(default_factory=uuid4)
     submitted_at: datetime = field(default_factory=_now)
+    high_alert_medicine_tag:bool=False
 
