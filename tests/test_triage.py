@@ -105,3 +105,46 @@ def create_sample_case(
         priority=priority
     )
 
+def test_major_case_triggers_escalation():
+
+    case = create_sample_case(CaseSeverity.MAJOR, Priority.HIGH)
+
+    triage = TriageRules()
+    triage.escalation_service = MagicMock()
+
+    triage.escalate_case(case)
+
+    triage.escalation_service.escalate_serious_event.assert_called_once_with(case)
+
+def test_death_case_triggers_escalation():
+
+    case = create_sample_case(CaseSeverity.DEATH, Priority.HIGH)
+
+    triage = TriageRules()
+    triage.escalation_service = MagicMock()
+
+    triage.escalate_case(case)
+
+    triage.escalation_service.escalate_serious_event.assert_called_once_with(case)
+
+def test_minor_case_does_not_trigger_escalation():
+
+    case = create_sample_case(CaseSeverity.MINOR)
+
+    triage = TriageRules()
+    triage.escalation_service = MagicMock()
+
+    triage.escalate_case(case)
+
+    triage.escalation_service.escalate_serious_event.assert_not_called()
+
+def test_no_harm_case_does_not_trigger_escalation():
+
+    case = create_sample_case(CaseSeverity.NONE)
+
+    triage = TriageRules()
+    triage.escalation_service = MagicMock()
+
+    triage.escalate_case(case)
+
+    triage.escalation_service.escalate_serious_event.assert_not_called()
