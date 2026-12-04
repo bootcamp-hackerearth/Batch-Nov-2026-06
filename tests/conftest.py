@@ -1,9 +1,11 @@
-from datetime import datetime , timezone
-
+from datetime import datetime , timezone , date
+from uuid import UUID, uuid4
 import pytest
 
 from models.event_report import EventReport
-from models.enums import EventType , SeverityEstimate
+from models.case import Case
+from models.action import Action
+from models.enums import EventType , SeverityEstimate , CaseSeverity,Priority
 
 @pytest.fixture
 def make_report():
@@ -18,3 +20,30 @@ def make_report():
             narrative="Test report",
         )
     return _make_report
+
+@pytest.fixture
+def make_case():
+    def _make_case(**kwargs):
+        defaults = {
+            "report_id": uuid4(),
+            "severity": CaseSeverity.MINOR,
+            "priority": Priority.STANDARD,
+        }
+        defaults.update(kwargs)
+        return Case(**defaults)
+
+    return _make_case
+
+@pytest.fixture
+def make_action():
+    def _make_action(**kwargs):
+        defaults = {
+            "case_id": uuid4(),
+            "description": "Review medication procedure",
+            "owner": "Nurse A",
+            "due_date": date(2026, 12, 10),
+        }
+        defaults.update(kwargs)
+        return Action(**defaults)
+
+    return _make_action
