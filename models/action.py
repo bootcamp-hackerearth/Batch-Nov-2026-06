@@ -4,7 +4,7 @@ from datetime import date
 from typing import Optional
 from uuid import UUID, uuid4
 
-from enums import ActionStatus, ActionType
+from models.enums import ActionStatus, ActionType
 
 
 @dataclass
@@ -20,7 +20,7 @@ class Action:
 
     # Action details
     status: ActionStatus = ActionStatus.OPEN
-    type: ActionType = ActionType.OTHER
+    action_type: ActionType = ActionType.OTHER
 
     # Completion and verification details
     evidence_note: Optional[str] = None
