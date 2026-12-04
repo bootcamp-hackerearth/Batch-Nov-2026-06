@@ -3,6 +3,8 @@ from uuid import UUID, uuid4
 import pytest
 
 from models.event_report import EventReport
+from cases.investigation import InvestigationManager
+from cases.case import CaseManager
 from models.case import Case
 from models.action import Action
 from models.enums import EventType , SeverityEstimate , CaseSeverity,Priority
@@ -47,3 +49,30 @@ def make_action():
         return Action(**defaults)
 
     return _make_action
+
+@pytest.fixture
+def manager():
+    return CaseManager()
+
+@pytest.fixture
+def investigation_manager(manager):
+    return InvestigationManager(manager)
+
+@pytest.fixture
+def report():
+    return EventReport(
+        event_at=datetime.now(timezone.utc),
+        unit_id="UNIT-01",
+        event_type=EventType.MEDICATION,
+        severity_estimate=SeverityEstimate.MINOR,
+        narrative="Wrong medication administered."
+    )
+
+@pytest.fixture
+def case(manager, report):
+    return manager.create_case(
+        report,
+        CaseSeverity.MINOR,
+        Priority.STANDARD
+    )
+

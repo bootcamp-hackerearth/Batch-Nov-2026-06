@@ -1,3 +1,8 @@
+#Virtual environment
 .venv/
-# Python cache files
+
+# Python cache
 __pycache__/
+
+# Pytest cache
+.pytest_cache/
