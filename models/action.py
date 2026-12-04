@@ -4,7 +4,7 @@ from datetime import date
 from typing import Optional
 from uuid import UUID, uuid4
 
-from enums import ActionStatus, ActionType
+from models.enums import ActionStatus, ActionType
 
 
 @dataclass
