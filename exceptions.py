@@ -1,0 +1,17 @@
+class SafetyReportingError(Exception):
+    """Base exception for our application."""
+
+
+class DuplicateCaseError(SafetyReportingError):
+    """More than one case exists for the same report."""
+
+
+class InvalidDateRangeError(SafetyReportingError):
+    """date_from is after date_to (used by the export)."""
+
+class CaseClosedError(SafetyReportingError):
+    """Raised when trying to close a case that is already closed."""
+
+
+class CaseNotClosableError(SafetyReportingError):
+    """Raised when a case does not meet the requirements for closing."""
