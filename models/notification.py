@@ -14,6 +14,5 @@ class Notification:
 
     id: UUID = field(default_factory=uuid4)
 
-    sent_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    sent_at: datetime | None = None
+    
