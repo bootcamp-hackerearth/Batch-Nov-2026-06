@@ -20,7 +20,7 @@ class Action:
 
     # Action details
     status: ActionStatus = ActionStatus.OPEN
-    type: ActionType = ActionType.OTHER
+    action_type: ActionType = ActionType.OTHER
 
     # Completion and verification details
     evidence_note: Optional[str] = None
