@@ -7,5 +7,6 @@ from models.enums import (
     SeverityEstimate,
     CaseSeverity,
     Priority,
-    Channel
+    Channel,
+    ActionType
 )
