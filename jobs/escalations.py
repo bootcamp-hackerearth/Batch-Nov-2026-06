@@ -7,7 +7,7 @@ from config import SERIOUS_ESCALATION_SECONDS
 class EscalationService:
     
 
-    def create_notification(self, case_id, recipient_role, channel):
+    def create_notification(self, case_id, recipient_role, channel) -> Notification:
         notification = Notification(
             case_id=case_id,
             recipient_role=recipient_role,
@@ -17,7 +17,7 @@ class EscalationService:
 
         return notification
 
-    def simulate_delivery(self, notification):
+    def simulate_delivery(self, notification) -> None:
         print(
             f"Sending {notification.channel.value} "
             f"notification to {notification.recipient_role}"
@@ -26,13 +26,10 @@ class EscalationService:
         notification.status = "sent"
         notification.sent_at = datetime.now(timezone.utc)
 
-        return notification
 
-    def escalate_serious_event(self, case):
+    def escalate_serious_event(self, case) -> None:
 
         start_time = time.monotonic()
-
-        notifications = []
 
         for channel in (Channel.EMAIL, Channel.SMS):
 
@@ -43,7 +40,6 @@ class EscalationService:
             )
 
             self.simulate_delivery(notification)
-            notifications.append(notification)
 
         elapsed_time = time.monotonic() - start_time
 
@@ -51,5 +47,3 @@ class EscalationService:
             print("Escalation completed within 60 seconds.")
         else:
             print("Escalation deadline exceeded.")
-
-        return notifications
