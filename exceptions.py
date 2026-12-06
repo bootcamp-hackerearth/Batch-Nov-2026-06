@@ -15,3 +15,6 @@ class CaseClosedError(SafetyReportingError):
 
 class CaseNotClosableError(SafetyReportingError):
     """Raised when a case does not meet the requirements for closing."""
+
+class OwnerPermissionError(SafetyReportingError):
+    """Raised when initiator is not same as the owner"""
