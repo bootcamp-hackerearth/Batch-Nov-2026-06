@@ -1,19 +1,11 @@
-from cases.action_service import ActionService
-from cases.case import CaseManager
-from cases.closing_rules import ClosingRules
-from cases.investigation import InvestigationManager
-from intake.form import ReportForm
-from intake.submission import ReportSubmission
-from intake.validation import ReportValidator
-from reports.dashboard import Dashboard
-from reports.export import RegulatoryExporter
-from repositories.repository import Repository
-from triage.rules import TriageRules
-from utilities.utilities import load_name_list, load_reports
 from datetime import datetime, timezone
+from cases import ActionService, CaseManager, ClosingRules, InvestigationManager
+from intake import ReportForm, ReportSubmission, ReportValidator
+from reports import Dashboard, RegulatoryExporter
+from repositories import Repository
+from triage import TriageRules
+from utilities.utilities import load_name_list, load_reports, display_report_counts
 from exceptions import CaseClosedError, CaseNotClosableError, DuplicateCaseError
-
-
 
 
 def initialize_services():
@@ -72,8 +64,6 @@ def submit_report_menu(services):
         triage_rules.escalate_case(new_case)
     except Exception as e:
         print(f"Error creating case: {e}")
-    
-
 
 # ==========================================
 # 2. INVESTIGATE A CASE
@@ -256,34 +246,13 @@ def view_dashboard_menu(services):
             print("View Report Count By Unit")
             event_reports = load_reports()
             reports = dashboard.by_unit(event_reports)
-            print("\n" + "=" * 45)
-            print("             EVENT DASHBOARD")
-            print("=" * 45)
-
-            print(f"{'Unit':<30} {'Report Count':>12}")
-            print("-" * 45)
-
-            for unit, count in reports.items():
-                print(f"{unit:<30} {count:>12}")
-
-            print("=" * 45)
+            display_report_counts("REPORTS BY UNIT", reports)
             
         elif choice == "2":
             print("View Report Count By Event Type")
             event_reports = load_reports()
             reports = dashboard.by_type(event_reports)
-            print("\n" + "=" * 45)
-            print("             EVENT DASHBOARD")
-            print("=" * 45)
-
-            print(f"{'Event type':<30} {'Report Count':>12}")
-            print("-" * 45)
-
-            for event_type, count in reports.items():
-                print(f"{event_type:<30} {count:>12}")
-
-            print("=" * 45)
-
+            display_report_counts("REPORTS BY EVENT TYPE", reports)
             
         elif choice == "3":
             print("View Report Count By Severity")

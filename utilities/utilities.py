@@ -43,3 +43,15 @@ def load_reports() -> list[EventReport]:
 
     return reports
 
+def display_report_counts(title: str, data: dict) -> None:
+    print("\n" + "=" * 45)
+    print(f"{title:^45}")
+    print("=" * 45)
+
+    print(f"{'Category':<30} {'Report Count':>12}")
+    print("-" * 45)
+
+    for category, count in data.items():
+        print(f"{category:<30} {count:>12}")
+
+    print("=" * 45)
