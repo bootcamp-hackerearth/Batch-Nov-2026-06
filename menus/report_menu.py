@@ -11,6 +11,9 @@ def submit_report_menu(services):
     print(f"Triage Result: Case Severity - {case_severity.name}, Priority - {priority.name}")
     print("\n")
 
+    pattern_detection_service = services["pattern_detection_service"]
+    pattern_detection_service.detect_patterns()
+
     try:
         case_manager = services["case_manager"]
         new_case = case_manager.create_case(report, case_severity, priority)
