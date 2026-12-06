@@ -4,7 +4,8 @@ from datetime import datetime
 
 from models.case import Case
 from models.event_report import EventReport
-from models.enums import CaseSeverity, Priority, CaseStatus 
+from models.enums import CaseSeverity, Priority, CaseStatus
+from tests.conftest import case 
 
 
 class CaseManager:
@@ -56,54 +57,47 @@ class CaseManager:
         with open(self.file_path, "w") as file:
             json.dump(cases_data, file, indent=4)
 
-    def add_case(self,case: Case) -> None:
-
-        cases=self.load_cases()
-
-        for existing_case in cases:
-            if existing_case.report_id == case.report_id:
-                raise ValueError("An investigation case already exists for this report")
-
-        cases.append(case)
-    
-        self.save_cases(cases)
-
     def create_case(self, report: EventReport, severity: CaseSeverity, priority: Priority) -> Case:
+        
+        cases=self.load_cases()
+        
         case = Case(
             report_id=report.report_id,
             severity=severity,
             priority=priority
         )
 
-        self.add_case(case)
+        cases.append(case)
+            
+        self.save_cases(cases)
 
         return case
 
     def get_case(self, case_id: str) -> Case:
         cases=self.load_cases()
 
-        for case in cases:
-            if case.case_id == UUID(case_id):
-                return case
+        case = next(
+            (case for case in cases if case.case_id == UUID(case_id)),
+            None
+        )
 
-        raise ValueError("Investigation case not found")
+        if case is None:
+            raise ValueError("Investigation case not found")
+
+        return case
 
     def get_case_by_report_id(self, report_id: str) -> Case:
         cases = self.load_cases()
 
-        for case in cases:
-            if case.report_id == UUID(report_id):
-                return case
+        case= next(
+            (case for case in cases if case.report_id == UUID(report_id)),
+            None
+        )
 
-        raise ValueError("No investigation case found for the given report")
+        if case is None:
+            raise ValueError("No investigation case found for the given report")
 
-    def get_cases_by_status(self, status: str) -> None:
-        cases = self.load_cases()
-
-        for case in cases:
-            if case.status.value == status:
-                self.print_case(case)
-
+        return case
 
     def print_case(self, case: Case) -> None:
         print(f"Case ID: {case.case_id}")
@@ -116,7 +110,14 @@ class CaseManager:
         print(f"Closed At: {case.closed_at if case.closed_at else 'N/A'}")
         print(f"Closing Note: {case.closing_note if case.closing_note else 'N/A'}")
 
-    def view_all_cases(self) -> list[Case]:
+    def get_cases_by_status(self, status: str) -> None:
+        cases = self.load_cases()
+
+        for case in cases:
+            if case.status.value == status:
+                self.print_case(case)
+
+    def view_all_cases(self) -> None:
         cases = self.load_cases()
         for case in cases:
             print("-" * 40)
