@@ -2,6 +2,7 @@ from datetime import date,timedelta
 from uuid import UUID, uuid4
 from models.action import Action
 from models.enums import ActionStatus, ActionType, CaseStatus
+from exceptions import OwnerPermissionError
 
 
 class ActionService:
@@ -70,7 +71,7 @@ class ActionService:
             raise ValueError("Action not found.")
 
         if action.owner != owner:
-            raise PermissionError("Only the assigned owner can complete this action.")
+            raise OwnerPermissionError("Only the assigned owner can complete this action.")
 
         if action.status != ActionStatus.OPEN:
             raise ValueError("Only open actions can be completed.")
@@ -108,7 +109,7 @@ class ActionService:
             raise ValueError("Only completed actions can be verified.")
 
         if action.owner == verifier_id:
-            raise PermissionError("Action owner cannot verify their own action.")
+            raise OwnerPermissionError("Action owner cannot verify their own action.")
 
         action.status = ActionStatus.VERIFIED
         action.verified_by = verifier_id
@@ -225,7 +226,7 @@ class ActionService:
             raise ValueError("Only completed actions can be failed verification.")
 
         if action.owner == verifier_id:
-            raise PermissionError("Action owner cannot fail their own action.")
+            raise OwnerPermissionError("Action owner cannot fail their own action.")
 
         action.status = ActionStatus.OPEN
         action.verified_by = None
