@@ -97,13 +97,33 @@ class CaseManager:
 
         raise ValueError("No investigation case found for the given report")
 
-    def get_cases_by_status(self, status: CaseStatus) -> list[Case]:
+    def get_cases_by_status(self, status: str) -> None:
         cases = self.load_cases()
 
-        filtered_cases = []
-
         for case in cases:
-            if case.status == status:
-                filtered_cases.append(case)
+            if case.status.value == status:
+                self.print_case(case)
 
-        return filtered_cases
+
+    def print_case(self, case: Case) -> None:
+        print(f"Case ID: {case.case_id}")
+        print(f"Report ID: {case.report_id}")
+        print(f"Severity: {case.severity.value}")
+        print(f"Priority: {case.priority.value}")
+        print(f"Status: {case.status.value}")
+        print(f"Root Cause: {case.root_cause}")
+        print(f"Opened At: {case.opened_at}")
+        print(f"Closed At: {case.closed_at if case.closed_at else 'N/A'}")
+        print(f"Closing Note: {case.closing_note if case.closing_note else 'N/A'}")
+
+    def view_all_cases(self) -> list[Case]:
+        cases = self.load_cases()
+        for case in cases:
+            print("-" * 40)
+            self.print_case(case)
+            print("-" * 40)
+
+    def view_one_case(self, report_id: str) -> None:
+        case = self.get_case_by_report_id(report_id)
+        self.print_case(case)
+
