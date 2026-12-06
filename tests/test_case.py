@@ -5,11 +5,23 @@ from uuid import UUID
 from models.case import Case
 from models.enums import CaseSeverity, Priority, CaseStatus
 
-def test_load_cases(manager):
+def test_load_cases(manager, case):
     cases = manager.load_cases()
 
-    assert isinstance(cases, list) #check if the result is a list
-    assert all(isinstance(item, Case) for item in cases) #check if all items in the list are instances of the Case class
+    assert isinstance(cases, list)
+    assert all(isinstance(item, Case) for item in cases)
+    assert any(item.case_id == case.case_id for item in cases)
+
+    loaded_case = next(item for item in cases if item.case_id == case.case_id)
+
+    assert loaded_case.report_id == case.report_id
+    assert loaded_case.severity == case.severity
+    assert loaded_case.priority == case.priority
+    assert loaded_case.status == case.status
+    assert loaded_case.root_cause == case.root_cause
+    assert loaded_case.opened_at == case.opened_at
+    assert loaded_case.closed_at == case.closed_at
+    assert loaded_case.closing_note == case.closing_note
 
 def test_save_cases(manager, case):
     manager.save_cases([case])
@@ -17,78 +29,87 @@ def test_save_cases(manager, case):
     with open(manager.file_path, "r") as file:
         cases_data = json.load(file)
 
-    assert len(cases_data) == 1 
-    
-    #check if the attributes of the saved case match the original case
-    assert cases_data[0]["case_id"] == str(case.case_id)
-    assert cases_data[0]["report_id"] == str(case.report_id)
-    assert cases_data[0]["severity"] == case.severity.value
-    assert cases_data[0]["priority"] == case.priority.value
-    assert cases_data[0]["status"] == case.status.value
+    assert len(cases_data) == 1
 
-def test_add_case(manager, report):
-    cases_before = manager.load_cases()
+    saved_case = cases_data[0]
 
-    new_case = Case(
-        report_id=report.report_id,
-        severity=CaseSeverity.MAJOR,
-        priority=Priority.HIGH
-    )
-
-    manager.add_case(new_case)
-
-    cases_after = manager.load_cases()
-
-    assert len(cases_after) == len(cases_before) + 1 
-    assert any(item.case_id == new_case.case_id for item in cases_after) #check if the new case is present in the list of cases after saving
-
-def test_add_duplicate_case(manager, case):
-    duplicate_case = Case(
-        report_id=case.report_id,
-        severity=CaseSeverity.MAJOR,
-        priority=Priority.HIGH
-    )
-
-    with pytest.raises(ValueError, match="An investigation case already exists for this report"):
-        manager.add_case(duplicate_case)
+    assert saved_case["case_id"] == str(case.case_id)
+    assert saved_case["report_id"] == str(case.report_id)
+    assert saved_case["severity"] == case.severity.value
+    assert saved_case["priority"] == case.priority.value
+    assert saved_case["status"] == case.status.value
+    assert saved_case["root_cause"] == case.root_cause
+    assert saved_case["opened_at"] == case.opened_at.isoformat()
+    assert saved_case["closed_at"] is None
+    assert saved_case["closing_note"] is None
 
 def test_create_case(manager, report):
     case = manager.create_case(
         report,
-        CaseSeverity.MAJOR,
-        Priority.HIGH
+        CaseSeverity.MINOR,
+        Priority.STANDARD
     )
 
     assert isinstance(case, Case)
     assert case.report_id == report.report_id
-    assert case.severity == CaseSeverity.MAJOR
-    assert case.priority == Priority.HIGH
+    assert case.severity == CaseSeverity.MINOR
+    assert case.priority == Priority.STANDARD
+    assert case.status == CaseStatus.OPEN
 
     saved_cases = manager.load_cases()
-    assert any(item.case_id == case.case_id for item in saved_cases) #check if the newly created case is present in the list of saved cases
+    
+    assert any(item.case_id == case.case_id for item in saved_cases)
 
 def test_get_case(manager, case):
-
-    result = manager.get_case(case.case_id)
+    result = manager.get_case(str(case.case_id))
 
     assert isinstance(result, Case)
     assert result.case_id == case.case_id
-
-    #check if ValueError is raised for a non-existent case_id
-    with pytest.raises(ValueError, match="Investigation case not found"):
-        manager.get_case(UUID("00000000-0000-0000-0000-000000000000"))
-
-
-def test_get_cases_by_status(manager, case):
-    cases = manager.get_cases_by_status(CaseStatus.OPEN)
-
-    assert case in cases #check if the test case is in the list of cases with OPEN status
-    assert all(item.status == CaseStatus.OPEN for item in cases)
-
-def test_get_case_by_report_id(manager, case):
-    result = manager.get_case_by_report_id(case.report_id)
-
     assert result.report_id == case.report_id
 
-    with pytest.raises(ValueError, match="No investigation case found for the given report"):
-        manager.get_case_by_report_id(UUID("00000000-0000-0000-0000-000000000000"))
+def test_get_case_not_found(manager):
+    with pytest.raises(ValueError, match="Investigation case not found"):
+        manager.get_case("00000000-0000-0000-0000-000000000000")
+
+def test_get_case_by_report_id(manager, case):
+    result = manager.get_case_by_report_id(str(case.report_id))
+
+    assert isinstance(result, Case)
+    assert result.report_id == case.report_id
+    assert result.case_id == case.case_id
+
+def test_get_case_by_report_id_not_found(manager):
+    with pytest.raises(ValueError,match="No investigation case found for the given report"):
+        manager.get_case_by_report_id("00000000-0000-0000-0000-000000000000")
+
+def test_print_case(manager, case, capsys):
+    manager.print_case(case)
+
+    # Capture the printed output
+    output = capsys.readouterr().out
+
+    assert f"Case ID: {case.case_id}" in output
+    assert f"Report ID: {case.report_id}" in output
+    assert f"Severity: {case.severity.value}" in output
+    assert f"Priority: {case.priority.value}" in output
+    assert f"Status: {case.status.value}" in output
+    assert f"Root Cause: {case.root_cause}" in output
+    assert f"Opened At: {case.opened_at}" in output
+    assert "Closed At: N/A" in output
+    assert "Closing Note: N/A" in output
+
+
+def test_get_cases_by_status(manager, case, capsys):
+    manager.get_cases_by_status("open")
+
+    output = capsys.readouterr().out
+
+    assert str(case.case_id) in output
+    assert "Status: open" in output
+
+def test_get_cases_by_status_no_match(manager, case, capsys):
+    manager.get_cases_by_status("closed")
+
+    output = capsys.readouterr().out
+
+    assert str(case.case_id) not in output
