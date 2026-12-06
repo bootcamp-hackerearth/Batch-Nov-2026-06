@@ -5,7 +5,6 @@ from datetime import datetime
 from models.case import Case
 from models.event_report import EventReport
 from models.enums import CaseSeverity, Priority, CaseStatus
-from tests.conftest import case 
 
 
 class CaseManager:
@@ -128,3 +127,16 @@ class CaseManager:
         case = self.get_case_by_report_id(report_id)
         self.print_case(case)
 
+    def closure_update(self, update_case):
+        cases = self.load_cases()
+        for case in cases:        
+            if update_case.case_id == case.case_id:
+                case.closing_note = update_case.closing_note
+                case.status = update_case.status
+                case.closed_at = update_case.closed_at
+
+                self.save_cases(cases)
+
+                return True
+
+        raise ValueError("Investigation case not found")
