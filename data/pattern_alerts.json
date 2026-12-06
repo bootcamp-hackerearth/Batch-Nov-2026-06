@@ -1,0 +1,15 @@
+[
+    {
+        "alert_id": "77ecfa02-4334-4667-ae3c-5049b16e4108",
+        "unit_id": "4",
+        "event_type": "procedure",
+        "window_start": "2026-11-06",
+        "window_end": "2026-12-06",
+        "report_ids": [
+            "026fce20-f13e-447c-9111-a54a9384a202",
+            "728b6536-b67b-4647-a651-45d420687c3d",
+            "36d29fb8-4976-455f-a070-70a0588aab2d"
+        ],
+        "status": "reviewed"
+    }
+]

@@ -1,5 +1,9 @@
 event_date,unit,type,severity,case_status
-2026-12-06,4,fall,major,open
+2026-12-06,4,fall,major,closed
 2026-12-06,4,medication,major,investigating
-2026-12-06,3,equipment,major,open
-2026-12-06,5,fall,major,investigating
+2026-12-06,3,equipment,major,actions_open
+2026-12-06,5,fall,major,actions_open
+2026-12-06,4,procedure,major,open
+2026-12-06,4,procedure,major,open
+2026-12-06,4,procedure,major,open
+2026-12-06,5,fall,none,open

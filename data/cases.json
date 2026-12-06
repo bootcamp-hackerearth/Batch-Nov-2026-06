@@ -4,7 +4,7 @@
         "report_id": "5e11bfc7-8f36-46ef-be4a-029f6f1fcb27",
         "severity": "major",
         "priority": "high",
-        "status": "open",
+        "status": "closed",
         "root_cause": {
             "people": null,
             "process": null,
@@ -12,8 +12,8 @@
             "environment": null
         },
         "opened_at": "2026-12-05T19:14:18.620978+00:00",
-        "closed_at": null,
-        "closing_note": null
+        "closed_at": "2026-12-06T17:15:15.179043+00:00",
+        "closing_note": "closing note"
     },
     {
         "case_id": "1d957041-b09b-4b50-8e7c-f591dfa7c563",
@@ -36,12 +36,12 @@
         "report_id": "9f22d2d4-e60c-4c63-992a-73d0472c109a",
         "severity": "major",
         "priority": "high",
-        "status": "open",
+        "status": "actions_open",
         "root_cause": {
-            "people": null,
-            "process": null,
-            "equipment": null,
-            "environment": null
+            "people": "Nurse gave wron medication",
+            "process": "process",
+            "equipment": "equipment",
+            "environment": "enviornment"
         },
         "opened_at": "2026-12-06T11:00:42.767466+00:00",
         "closed_at": null,
@@ -68,7 +68,7 @@
         "report_id": "835cbb6f-8d32-4902-8bbd-7182361cc04d",
         "severity": "major",
         "priority": "high",
-        "status": "investigating",
+        "status": "actions_open",
         "root_cause": {
             "people": "Nurse",
             "process": null,
@@ -76,6 +76,70 @@
             "environment": ""
         },
         "opened_at": "2026-12-06T11:29:06.629215+00:00",
+        "closed_at": null,
+        "closing_note": null
+    },
+    {
+        "case_id": "75934fde-e106-4fd2-ade1-7ec46eb407ac",
+        "report_id": "36d29fb8-4976-455f-a070-70a0588aab2d",
+        "severity": "major",
+        "priority": "high",
+        "status": "open",
+        "root_cause": {
+            "people": null,
+            "process": null,
+            "equipment": null,
+            "environment": null
+        },
+        "opened_at": "2026-12-06T16:11:31.701860+00:00",
+        "closed_at": null,
+        "closing_note": null
+    },
+    {
+        "case_id": "534e6fef-65c2-4237-b6d5-d213ca38ffb8",
+        "report_id": "728b6536-b67b-4647-a651-45d420687c3d",
+        "severity": "major",
+        "priority": "high",
+        "status": "open",
+        "root_cause": {
+            "people": null,
+            "process": null,
+            "equipment": null,
+            "environment": null
+        },
+        "opened_at": "2026-12-06T16:11:48.106110+00:00",
+        "closed_at": null,
+        "closing_note": null
+    },
+    {
+        "case_id": "4cd0a6f3-bb23-419b-b522-3e6cf6738848",
+        "report_id": "026fce20-f13e-447c-9111-a54a9384a202",
+        "severity": "major",
+        "priority": "high",
+        "status": "open",
+        "root_cause": {
+            "people": null,
+            "process": null,
+            "equipment": null,
+            "environment": null
+        },
+        "opened_at": "2026-12-06T16:12:08.810397+00:00",
+        "closed_at": null,
+        "closing_note": null
+    },
+    {
+        "case_id": "1d3d9770-0751-4112-be65-517085ed95de",
+        "report_id": "431293f9-f7bf-46e2-846a-2bc276475598",
+        "severity": "none",
+        "priority": "standard",
+        "status": "open",
+        "root_cause": {
+            "people": null,
+            "process": null,
+            "equipment": null,
+            "environment": null
+        },
+        "opened_at": "2026-12-06T16:30:47.791139+00:00",
         "closed_at": null,
         "closing_note": null
     }
