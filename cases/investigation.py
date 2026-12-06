@@ -9,7 +9,7 @@ class InvestigationManager:
     def __init__(self, case_manager: CaseManager):
         self.case_manager = case_manager
 
-    def update_case(self, case_id: UUID, category: str, detail: str) -> bool:
+    def update_case(self, case_id: str, category: str, detail: str) -> bool:
 
             valid_categories = ("people", "process", "equipment", "environment")
 
@@ -18,8 +18,8 @@ class InvestigationManager:
 
             cases=self.case_manager.load_cases()
 
-            for case in cases:
-                if case.case_id == case_id:
+            for case in cases:        
+                if case.case_id == UUID(case_id):
                     case.root_cause[category] = detail
 
                     if case.status == CaseStatus.OPEN:

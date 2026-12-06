@@ -79,20 +79,20 @@ class CaseManager:
 
         return case
 
-    def get_case(self, case_id: UUID) -> Case:
+    def get_case(self, case_id: str) -> Case:
         cases=self.load_cases()
 
         for case in cases:
-            if case.case_id == case_id:
+            if case.case_id == UUID(case_id):
                 return case
 
         raise ValueError("Investigation case not found")
 
-    def get_case_by_report_id(self, report_id: UUID) -> Case:
+    def get_case_by_report_id(self, report_id: str) -> Case:
         cases = self.load_cases()
 
         for case in cases:
-            if case.report_id == report_id:
+            if case.report_id == UUID(report_id):
                 return case
 
         raise ValueError("No investigation case found for the given report")
