@@ -1,9 +1,10 @@
-from cases import ActionService, CaseManager, ClosingRules, InvestigationManager
+from cases import ActionService, CaseManager, ClosingRules, InvestigationManager, ActionService
 from intake import ReportForm, ReportSubmission, ReportValidator
 from reports import Dashboard, RegulatoryExporter
 from repositories import Repository
 from triage import TriageRules
 from utilities.utilities import load_name_list
+from patterns.detect import PatternDetectionService
 from menus.records_menu import view_records_menu
 from menus import (
     submit_report_menu,
@@ -36,6 +37,7 @@ def initialize_services():
     action_service = ActionService(repository)
     dashboard = Dashboard()
     regulatory_exporter = RegulatoryExporter()
+    pattern_detection_service = PatternDetectionService(repository)
 
     return {
         "validator": validator,
@@ -47,7 +49,9 @@ def initialize_services():
         "closing_rules": closing_rules,
         "action_service": action_service,
         "dashboard": dashboard,
-        "regulatory_exporter" : regulatory_exporter
+        "regulatory_exporter" : regulatory_exporter,
+        "pattern_detection_service" : pattern_detection_service,
+
     }
     
 # ==========================================
@@ -64,7 +68,7 @@ def main_menu():
     print("2. Investigate a Case")
     print("3. Manage Corrective Actions")
     print("4. Close a Case")
-    print("5. View Pattern Alerts")
+    print("5. Pattern Alerts")
     print("6. View Dashboard")
     print("7. View Records")
     print("8. Export Event Reports")
