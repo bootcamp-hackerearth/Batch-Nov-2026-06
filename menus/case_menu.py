@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from exceptions import CaseClosedError, CaseNotClosableError
+from uuid import UUID
 
 # ==========================================
 # 2. INVESTIGATE A CASE
@@ -41,12 +42,13 @@ def close_case_menu(services):
     action_service = services["action_service"]
     case_id = input("Enter Case ID to close: ")
     case = case_manager.get_case(case_id)
-    action = action_service.get_actions_by_case(case_id)
+    action = action_service.get_actions_by_case(UUID(case_id))
     closing_note = input("Enter closing note: ")
     now = datetime.now(timezone.utc)
     try:
-        closing_rules.close_case(case, action, closing_note = closing_note, now = now)
+        case = closing_rules.close_case(case, action, closing_note = closing_note, now = now)
         print(f"Case {case_id} closed successfully with closing note: {closing_note}")
+        case_manager.closure_update(case)
     except CaseNotClosableError as e:
         print(f"Case cannot be closed: {e}")
         return
