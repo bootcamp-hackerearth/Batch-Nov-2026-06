@@ -1,3 +1,4 @@
+from uuid import UUID
 # ==========================================
 # VIEW RECORDS MENU
 # ==========================================
@@ -18,6 +19,7 @@ def view_records_menu(services):
 
         submission = services["submission"]
         case_manager = services["case_manager"]
+        action_service = services["action_service"]
 
         choice = input("Enter your choice (1-7): ").strip()
         if choice == "1":
@@ -46,7 +48,8 @@ def view_records_menu(services):
            
         elif choice == "6":
             print("View Actions By Case")
-            
+            case_id = UUID(input("Enter Case_id: "))
+            action_service.view_actions_by_case(case_id)
 
         elif choice == "7":
             print("Exiting View Records...")
