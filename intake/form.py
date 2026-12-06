@@ -11,7 +11,7 @@ class ReportForm:
         self.validator = validator
         self.submission = submission
 
-    def run(self):
+    def run(self) -> EventReport:
         print("ADVERSE EVENT REPORT")
 
         # date and time (ask again if the format is wrong)
@@ -94,3 +94,5 @@ class ReportForm:
         )
         self.submission.submit(report, reporter_ref)
         print("Report submitted. Report ID:", report.report_id)
+
+        return report
