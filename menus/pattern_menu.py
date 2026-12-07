@@ -9,7 +9,7 @@ def view_pattern_alerts_menu(services):
         print("       Pattern Alerts")
         print("=" * 50)
         print("1. View All Pattern Alerts")
-        print("2. View Linked Pattern Alerts")
+        print("2. Link Pattern Alerts")
         print("3. Review Pattern Alerts")
         print("4. Exit")
         print("=" * 50)

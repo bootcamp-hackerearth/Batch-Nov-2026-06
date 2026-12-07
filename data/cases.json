@@ -1,9 +1,9 @@
 [
     {
-        "case_id": "e84699aa-3f66-4d37-a718-4693efa8acc8",
         "report_id": "5e11bfc7-8f36-46ef-be4a-029f6f1fcb27",
         "severity": "major",
         "priority": "high",
+        "case_id": "e84699aa-3f66-4d37-a718-4693efa8acc8",
         "status": "closed",
         "root_cause": {
             "people": null,
@@ -16,10 +16,10 @@
         "closing_note": "closing note"
     },
     {
-        "case_id": "1d957041-b09b-4b50-8e7c-f591dfa7c563",
         "report_id": "fa1e9fb7-395e-4f76-81b0-d6517abc6ccc",
         "severity": "major",
         "priority": "high",
+        "case_id": "1d957041-b09b-4b50-8e7c-f591dfa7c563",
         "status": "investigating",
         "root_cause": {
             "people": "People",
@@ -32,10 +32,10 @@
         "closing_note": null
     },
     {
-        "case_id": "91a78766-1501-4b29-b5a8-5f786e693a20",
         "report_id": "9f22d2d4-e60c-4c63-992a-73d0472c109a",
         "severity": "major",
         "priority": "high",
+        "case_id": "91a78766-1501-4b29-b5a8-5f786e693a20",
         "status": "actions_open",
         "root_cause": {
             "people": "Nurse gave wron medication",
@@ -48,10 +48,10 @@
         "closing_note": null
     },
     {
-        "case_id": "d46d7764-4285-4180-9c0d-197927163f52",
         "report_id": "90cdb584-e83f-45c4-908f-17a19f0094f2",
         "severity": "minor",
         "priority": "standard",
+        "case_id": "d46d7764-4285-4180-9c0d-197927163f52",
         "status": "open",
         "root_cause": {
             "people": null,
@@ -64,10 +64,10 @@
         "closing_note": null
     },
     {
-        "case_id": "2787abce-8931-4c7e-a28b-440a1b638964",
         "report_id": "835cbb6f-8d32-4902-8bbd-7182361cc04d",
         "severity": "major",
         "priority": "high",
+        "case_id": "2787abce-8931-4c7e-a28b-440a1b638964",
         "status": "actions_open",
         "root_cause": {
             "people": "Nurse",
@@ -80,10 +80,10 @@
         "closing_note": null
     },
     {
-        "case_id": "75934fde-e106-4fd2-ade1-7ec46eb407ac",
         "report_id": "36d29fb8-4976-455f-a070-70a0588aab2d",
         "severity": "major",
         "priority": "high",
+        "case_id": "75934fde-e106-4fd2-ade1-7ec46eb407ac",
         "status": "open",
         "root_cause": {
             "people": null,
@@ -96,10 +96,10 @@
         "closing_note": null
     },
     {
-        "case_id": "534e6fef-65c2-4237-b6d5-d213ca38ffb8",
         "report_id": "728b6536-b67b-4647-a651-45d420687c3d",
         "severity": "major",
         "priority": "high",
+        "case_id": "534e6fef-65c2-4237-b6d5-d213ca38ffb8",
         "status": "open",
         "root_cause": {
             "people": null,
@@ -112,10 +112,10 @@
         "closing_note": null
     },
     {
-        "case_id": "4cd0a6f3-bb23-419b-b522-3e6cf6738848",
         "report_id": "026fce20-f13e-447c-9111-a54a9384a202",
         "severity": "major",
         "priority": "high",
+        "case_id": "4cd0a6f3-bb23-419b-b522-3e6cf6738848",
         "status": "open",
         "root_cause": {
             "people": null,
@@ -128,11 +128,11 @@
         "closing_note": null
     },
     {
-        "case_id": "1d3d9770-0751-4112-be65-517085ed95de",
         "report_id": "431293f9-f7bf-46e2-846a-2bc276475598",
         "severity": "none",
         "priority": "standard",
-        "status": "open",
+        "case_id": "1d3d9770-0751-4112-be65-517085ed95de",
+        "status": "actions_open",
         "root_cause": {
             "people": null,
             "process": null,

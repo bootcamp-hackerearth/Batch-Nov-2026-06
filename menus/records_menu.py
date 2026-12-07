@@ -47,7 +47,7 @@ def view_records_menu(services):
             case_manager.get_cases_by_status(status_input)
            
         elif choice == "6":
-            print("View Actions By Case")
+            print("View Actions By Case ID")
             case_id = UUID(input("Enter Case_id: "))
             action_service.view_actions_by_case(case_id)
 

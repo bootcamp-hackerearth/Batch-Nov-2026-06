@@ -26,7 +26,7 @@ def manage_corrective_actions_menu(services):
             case_id = UUID(input("Enter the case_id: "))
             description = input("Enter the description: ")
             owner = input("Enter the owner: ")
-            due_date = input("Start date (YYYY-MM-DD): ")
+            due_date = input("Due date (YYYY-MM-DD): ")
             due_date = datetime.strptime(due_date, "%Y-%m-%d").date()
             action_types = {
                 "1": "system_change",
@@ -43,8 +43,8 @@ def manage_corrective_actions_menu(services):
             else:
                 print("Invalid choice.")
             try:
-                action_service.add_action(case_id, description, owner, due_date, action_type)
-                print(f"Action added for {case_id} ")
+                action = action_service.add_action(case_id, description, owner, due_date, action_type)
+                print(f"Action added {action.action_id}")
             except ValueError as e:
                 print("Error: ", e)
 
