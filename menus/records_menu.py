@@ -13,7 +13,7 @@ def view_records_menu(services):
         print("3. View All Cases")
         print("4. View Cases by Report ID")
         print("5. View Cases by Case Status")
-        print("6. View Actions By Case")
+        print("6. View Actions By Case ID")
         print("7. Exit")
         print("=" * 50)
 

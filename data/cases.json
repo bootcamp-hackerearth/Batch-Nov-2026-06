@@ -116,7 +116,7 @@
         "severity": "major",
         "priority": "high",
         "case_id": "4cd0a6f3-bb23-419b-b522-3e6cf6738848",
-        "status": "open",
+        "status": "actions_open",
         "root_cause": {
             "people": null,
             "process": null,
@@ -140,6 +140,22 @@
             "environment": null
         },
         "opened_at": "2026-12-06T16:30:47.791139+00:00",
+        "closed_at": null,
+        "closing_note": null
+    },
+    {
+        "report_id": "5357ddb8-f2c6-415c-97ad-787a4fc0c64a",
+        "severity": "major",
+        "priority": "high",
+        "case_id": "15a8b0a3-b35d-4537-8b78-893d43253a72",
+        "status": "open",
+        "root_cause": {
+            "people": null,
+            "process": null,
+            "equipment": null,
+            "environment": null
+        },
+        "opened_at": "2026-12-07T05:18:22.405612+00:00",
         "closed_at": null,
         "closing_note": null
     }

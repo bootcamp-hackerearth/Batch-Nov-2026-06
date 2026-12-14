@@ -88,5 +88,15 @@
     "report_id": "431293f9-f7bf-46e2-846a-2bc276475598",
     "submitted_at": "2026-12-06 16:30:47.784260+00:00",
     "high_alert_medicine_tag": false
+  },
+  {
+    "event_at": "2026-12-07 12:20:00",
+    "unit_id": "4",
+    "event_type": "medication",
+    "severity_estimate": "major",
+    "narrative": "Patient got wrong medication",
+    "report_id": "5357ddb8-f2c6-415c-97ad-787a4fc0c64a",
+    "submitted_at": "2026-12-07 05:18:22.392631+00:00",
+    "high_alert_medicine_tag": true
   }
 ]
