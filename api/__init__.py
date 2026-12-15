@@ -17,6 +17,11 @@ def create_app():
 
     db.init_app(app)
 
-    from api.orm_models import EventReportORM, CaseORM
+    from api.orm_models import (
+    EventReportORM,
+    CaseORM,
+    ActionORM,
+    PatternAlertORM,
+)
 
     return app

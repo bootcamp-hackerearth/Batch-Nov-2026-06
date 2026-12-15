@@ -51,3 +51,8 @@ class CaseORM(db.Model):
         "EventReportORM",
         back_populates="case"
     )
+
+    actions = db.relationship(
+        "ActionORM",
+        back_populates="case"
+    )
