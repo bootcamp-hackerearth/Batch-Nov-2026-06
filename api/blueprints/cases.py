@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 
 from api.orm_models import CaseORM
-
+from api.extensions import db
 from models.enums import CaseStatus, Priority
 
 cases_bp = Blueprint("cases", __name__)
@@ -51,3 +51,59 @@ def get_cases():
         }
         for case in cases
     ]), 200
+
+
+
+@cases_bp.route("/cases/<case_id>/investigation", methods=["POST"])
+def update_investigation(case_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "A valid JSON object is required."
+        }), 400
+
+    category = data.get("category")
+    detail = data.get("detail")
+
+    valid_categories = ("people", "process", "equipment", "environment")
+
+    if category not in valid_categories:
+        return jsonify({
+            "error": "invalid_category",
+            "message": "Invalid root cause category."
+        }), 400
+
+    if not isinstance(detail, str) or not detail.strip():
+        return jsonify({
+            "error": "invalid_detail",
+            "message": "Investigation detail must be a non-empty string."
+        }), 400
+
+    case = db.session.get(CaseORM, case_id)
+
+    if case is None:
+        return jsonify({
+            "error": "case_not_found",
+            "message": "Investigation case not found."
+        }), 404
+
+    if case.status == CaseStatus.CLOSED.value:
+        return jsonify({
+            "error": "case_closed",
+            "message": "A closed case cannot be modified."
+        }), 409
+
+    root_cause = dict(case.root_cause)
+    root_cause[category] = detail.strip()
+    case.root_cause = root_cause
+
+    if case.status == CaseStatus.OPEN.value:
+        case.status = CaseStatus.INVESTIGATING.value
+
+    db.session.commit()
+
+    return jsonify({
+        "status": case.status
+    }), 200
