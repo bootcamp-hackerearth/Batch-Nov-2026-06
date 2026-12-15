@@ -1,7 +1,8 @@
 from flask import Flask
-from api.blueprints.reports import reports_bp
 from api.config import DevelopmentConfig
 from api.extensions import db, migrate, cors
+from api.blueprints.reports import reports_bp
+from api.blueprints.cases import cases_bp
 
 
 def create_app(config_class=DevelopmentConfig):
@@ -19,5 +20,6 @@ def create_app(config_class=DevelopmentConfig):
     from api import orm_models
 
     app.register_blueprint(reports_bp, url_prefix="/api/v1")
+    app.register_blueprint(cases_bp, url_prefix="/api/v1")
 
     return app
