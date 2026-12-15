@@ -1,4 +1,5 @@
 *.pyc
+
 #Virtual environment
 .venv/
 
@@ -7,3 +8,8 @@ __pycache__/
 
 # Pytest cache
 .pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example

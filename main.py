@@ -1,4 +1,4 @@
-from cases import ActionService, CaseManager, ClosingRules, InvestigationManager, ActionService
+from cases import ActionService, CaseManager, ClosingRules, InvestigationManager
 from intake import ReportForm, ReportSubmission, ReportValidator
 from reports import Dashboard, RegulatoryExporter
 from repositories import Repository
