@@ -1,5 +1,5 @@
 from flask import Flask
-
+from api.blueprints.reports import reports_bp
 from api.config import DevelopmentConfig
 from api.extensions import db, migrate, cors
 
@@ -17,5 +17,7 @@ def create_app(config_class=DevelopmentConfig):
 
     # Import ORM models so SQLAlchemy can register them
     from api import orm_models
+
+    app.register_blueprint(reports_bp, url_prefix="/api/v1")
 
     return app
