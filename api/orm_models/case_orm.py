@@ -56,3 +56,8 @@ class CaseORM(db.Model):
         "ActionORM",
         back_populates="case"
     )
+
+    notifications = db.relationship(
+        "NotificationORM",
+        back_populates="case"
+    )

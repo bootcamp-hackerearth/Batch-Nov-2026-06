@@ -22,6 +22,7 @@ def create_app():
     CaseORM,
     ActionORM,
     PatternAlertORM,
+    NotificationORM,
 )
 
     return app
