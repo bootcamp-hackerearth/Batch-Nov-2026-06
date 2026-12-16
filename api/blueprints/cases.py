@@ -55,3 +55,87 @@ def get_cases():
         })
 
     return jsonify(case_list), 200
+
+
+@case_bp.route("/<case_id>/investigation", methods=["PATCH"])
+def save_investigation(case_id):
+
+    case = db.session.get(Case, case_id)
+
+    if case is None:
+        return jsonify({
+            "error": "case_not_found",
+            "message": "Case not found."
+        }), 404
+        # HTTP 404 Not Found means the requested resource doesn't exist.
+    
+    if case.status == CaseStatus.CLOSED:
+        return jsonify({
+            "error": "case_not_updatable",
+            "message": "Cannot update investigation for a closed case."
+        }), 409
+        # 409 Conflict means the request conflicts with the current state of the resource.
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a valid JSON object."
+        }), 422
+
+    root_cause = data.get("root_cause")
+
+    if not isinstance(root_cause, dict):
+        return jsonify({
+            "error": "invalid_root_cause",
+            "message": "root_cause must be a JSON object."
+        }), 422
+
+    if not root_cause:
+        return jsonify({
+            "error": "empty_root_cause",
+            "message": "At least one root-cause category must be provided."
+        }), 422
+
+    allowed_categories = {
+        "people",
+        "process",
+        "equipment",
+        "environment"
+    }
+
+    invalid_categories = set(root_cause.keys()) - allowed_categories
+
+    if invalid_categories:
+        return jsonify({
+            "error": "invalid_root_cause_category",
+            "message": f"Invalid categories: {', '.join(invalid_categories)}"
+        }), 422    
+
+    for category, value in root_cause.items():
+        if not isinstance(value, str) or not value.strip():
+            return jsonify({
+                "error": "invalid_root_cause_value",
+                "message": f"{category} must be a non-empty string."
+            }), 422
+
+    try:
+        updated_root_cause = case.root_cause.copy()
+        updated_root_cause.update(root_cause)
+
+        case.root_cause = updated_root_cause
+        case.status = CaseStatus.INVESTIGATING
+
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+    return jsonify({
+        "message": "Investigation saved successfully.",
+        "case_id": str(case.case_id),
+        "status": case.status.value,
+        "root_cause": case.root_cause
+    }), 200
