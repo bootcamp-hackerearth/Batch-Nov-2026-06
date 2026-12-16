@@ -13,11 +13,13 @@ def create_app():
     migrate.init_app(app, db)
 
     from api import orm_models
-    from api.blueprints.reports import report_submission_bp
+    from api.blueprints.reports import report_bp
     from api.blueprints.cases import case_bp
+    from api.blueprints.actions import action_bp
 
-    app.register_blueprint(report_submission_bp)
+    app.register_blueprint(report_bp)
     app.register_blueprint(case_bp)
+    app.register_blueprint(action_bp)
     
     register_error_handlers(app)
 
