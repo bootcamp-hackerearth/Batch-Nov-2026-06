@@ -23,6 +23,7 @@ def create_app():
     ActionORM,
     PatternAlertORM,
     NotificationORM,
+    ReporterIdentityORM,
 )
 
     return app

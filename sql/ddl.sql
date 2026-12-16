@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS `action`;
 DROP TABLE IF EXISTS pattern_alert;
 DROP TABLE IF EXISTS `case`;
+DROP TABLE IF EXISTS reporter_identity;
 DROP TABLE IF EXISTS event_report;
 DROP TABLE IF EXISTS notification;
 
@@ -146,4 +147,16 @@ CREATE TABLE notification (
 
     CONSTRAINT chk_notification_channel
         CHECK (channel IN ('email', 'sms'))
+);
+
+
+
+CREATE TABLE reporter_identity (
+    report_id CHAR(36) PRIMARY KEY,
+
+    reporter_ref VARCHAR(100) NOT NULL,
+
+    CONSTRAINT fk_reporter_identity_event_report
+        FOREIGN KEY (report_id)
+        REFERENCES event_report(report_id)
 );
