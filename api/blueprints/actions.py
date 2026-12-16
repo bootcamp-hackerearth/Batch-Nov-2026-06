@@ -197,16 +197,16 @@ def complete_action(action_id):
         }), 409
 
     try:
-        action.status = "complete"
-        action.evidence_note = evidence_note.strip()
-
         case = db.session.get(CaseORM, action.case_id)
-
+        
         if case is None:
             return jsonify({
                 "error": "case_not_found",
                 "message": "Associated case not found."
             }), 404
+        
+        action.status = "complete"
+        action.evidence_note = evidence_note.strip()
 
         # case status updation
         case_actions = ActionORM.query.filter_by(
@@ -234,3 +234,72 @@ def complete_action(action_id):
         "status": action.status
     }), 200
 
+
+@actions_bp.route("/actions/<action_id>/verify", methods=["POST"])
+def verify_action(action_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "A valid JSON object is required."
+        }), 400
+
+    if "verifier_id" not in data:
+        return jsonify({
+            "error": "missing_fields",
+            "message": "Missing fields: verifier_id"
+        }), 400
+
+    verifier_id = data["verifier_id"]
+
+    if not isinstance(verifier_id, str) or not verifier_id.strip():
+        return jsonify({
+            "error": "invalid_verifier",
+            "message": "Verifier ID must be a non-empty string."
+        }), 400
+
+    try:
+        UUID(action_id)
+    except ValueError:
+        return jsonify({
+            "error": "invalid_action_id",
+            "message": "Invalid action ID format."
+        }), 400
+
+    action = db.session.get(ActionORM, action_id)
+
+    if action is None:
+        return jsonify({
+            "error": "action_not_found",
+            "message": "Action not found."
+        }), 404
+
+    if action.status != "complete":
+        return jsonify({
+            "error": "invalid_action_status",
+            "message": "Only completed actions can be verified."
+        }), 409
+
+    if action.owner == verifier_id.strip():
+        return jsonify({
+            "error": "owner_permission_denied",
+            "message": "Action owner cannot verify their own action."
+        }), 403
+
+    try:
+        action.status = "verified"
+        action.verified_by = verifier_id.strip()
+
+        db.session.commit()
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({
+            "error": "action_verification_failed",
+            "message": "Failed to verify action."
+        }), 500
+
+    return jsonify({
+        "status": action.status
+    }), 200
