@@ -3,15 +3,16 @@ from datetime import date
 
 from api.extensions import db
 from api.orm_models import Action, Case
-from models.enums import ActionType
+from models.enums import ActionType, ActionStatus, CaseStatus
+from sqlalchemy import select
 
 action_bp = Blueprint(
     "actions",
     __name__,
-    url_prefix="/api/v1/cases"
+    url_prefix="/api/v1"
 )
 
-@action_bp.route("/<case_id>/actions", methods=["POST"])
+@action_bp.route("/cases/<case_id>/actions", methods=["POST"])
 def add_action(case_id):
 
     case = db.session.get(Case, case_id)
@@ -81,6 +82,11 @@ def add_action(case_id):
         }), 422
 
     try:
+        if case.status not in (CaseStatus.INVESTIGATING, CaseStatus.ACTIONS_OPEN):
+            return jsonify({
+                "error": "invalid_case_status",
+                "message": "Actions can only be added to cases that are investigating or have actions open."
+            }), 409
         action = Action(
             case_id=case.case_id,
             description=data["description"].strip(),
@@ -89,6 +95,8 @@ def add_action(case_id):
             action_type=ActionType(action_type)
         )
         db.session.add(action)
+        case.status = CaseStatus.ACTIONS_OPEN
+
         db.session.commit()
 
     except Exception:
@@ -98,3 +106,81 @@ def add_action(case_id):
     return jsonify({
         "action_id": str(action.action_id)
     }), 201
+
+
+
+@action_bp.route("/actions/<action_id>/complete", methods=["PATCH"])
+def complete_action(action_id):
+
+    action = db.session.get(Action, action_id)
+
+    if action is None:
+        return jsonify({
+            "error": "action_not_found",
+            "message": "Action not found."
+        }), 404
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a valid JSON object."
+        }), 422
+
+    required_fields = ["owner", "evidence_note"]
+
+    missing_fields = [
+        field for field in required_fields
+        if field not in data
+    ]
+
+    if missing_fields:
+        return jsonify({
+            "error": "missing_fields",
+            "message": f"Missing required fields: {', '.join(missing_fields)}"
+        }), 422
+
+    for field in ("owner", "evidence_note"):
+        if not isinstance(data[field], str) or not data[field].strip():
+            return jsonify({
+                "error": "invalid_field",
+                "message": f"{field} must be a non-empty string."
+            }), 422
+
+    if data["owner"].strip() != action.owner:
+        return jsonify({
+            "error": "unauthorized",
+            "message": "Only the assigned owner can complete this action."
+        }), 403
+
+    try:
+        action.evidence_note = data["evidence_note"].strip()
+        action.status = ActionStatus.COMPLETE
+
+        # Get all actions belonging to this case
+        stmt = select(Action).where(
+            Action.case_id == action.case_id
+        )
+        actions = db.session.execute(stmt).scalars().all()
+
+         # Check whether all actions are complete
+        all_completed = all(
+            item.status == ActionStatus.COMPLETE
+            for item in actions
+        )
+
+        if all_completed:
+            case = db.session.get(Case, action.case_id)
+            case.status = CaseStatus.VERIFYING
+
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+    return jsonify({
+        "status": action.status.value
+    }), 200
+
