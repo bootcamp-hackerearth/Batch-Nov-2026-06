@@ -14,9 +14,11 @@ def create_app():
 
     from api import orm_models
     from api.blueprints.reports import report_submission_bp
+    from api.blueprints.cases import case_bp
 
     app.register_blueprint(report_submission_bp)
-
+    app.register_blueprint(case_bp)
+    
     register_error_handlers(app)
 
     return app
