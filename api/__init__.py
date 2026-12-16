@@ -3,6 +3,7 @@ from api.config import DevelopmentConfig
 from api.extensions import db, migrate, cors
 from api.blueprints.reports import reports_bp
 from api.blueprints.cases import cases_bp
+from api.blueprints.actions import actions_bp
 
 
 def create_app(config_class=DevelopmentConfig):
@@ -21,5 +22,6 @@ def create_app(config_class=DevelopmentConfig):
 
     app.register_blueprint(reports_bp, url_prefix="/api/v1")
     app.register_blueprint(cases_bp, url_prefix="/api/v1")
+    app.register_blueprint(actions_bp, url_prefix="/api/v1")
 
     return app

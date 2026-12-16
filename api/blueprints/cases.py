@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-
+from uuid import UUID
 from api.orm_models import CaseORM
 from api.extensions import db
 from models.enums import CaseStatus, Priority
@@ -81,6 +81,14 @@ def update_investigation(case_id):
             "message": "Investigation detail must be a non-empty string."
         }), 400
 
+    try:
+        UUID(case_id)
+    except ValueError:
+        return jsonify({
+            "error": "invalid_case_id",
+            "message": "Invalid case ID format."
+        }), 400
+    
     case = db.session.get(CaseORM, case_id)
 
     if case is None:
