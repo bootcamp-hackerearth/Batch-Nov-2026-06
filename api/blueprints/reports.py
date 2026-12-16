@@ -16,13 +16,13 @@ from api.extensions import db
 name_list = load_name_list("data/name_list.json")
 validator = ReportValidator(name_list)
 
-report_submission_bp = Blueprint(
+report_bp = Blueprint(
     "report_submission",
     __name__,
     url_prefix="/api/v1/reports"
 )
 
-@report_submission_bp.route("", methods=["POST"])
+@report_bp.route("", methods=["POST"])
 def submit_report():
     data = request.get_json(silent=True)
 
