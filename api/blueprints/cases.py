@@ -54,7 +54,7 @@ def get_cases():
 
 
 
-@cases_bp.route("/cases/<case_id>/investigation", methods=["POST"])
+@cases_bp.route("/cases/<case_id>/investigation", methods=["PATCH"])
 def update_investigation(case_id):
     data = request.get_json(silent=True)
 
