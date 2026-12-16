@@ -2,6 +2,7 @@ DROP TABLE IF EXISTS `action`;
 DROP TABLE IF EXISTS pattern_alert;
 DROP TABLE IF EXISTS `case`;
 DROP TABLE IF EXISTS event_report;
+DROP TABLE IF EXISTS notification;
 
 
 CREATE TABLE event_report (
@@ -119,4 +120,30 @@ CREATE TABLE pattern_alert (
 
     CONSTRAINT chk_pattern_alert_window
         CHECK (window_start <= window_end)
+);
+
+
+
+
+CREATE TABLE notification (
+    id CHAR(36) PRIMARY KEY,
+    case_id CHAR(36) NOT NULL,
+    recipient_role VARCHAR(30) NOT NULL,
+    channel VARCHAR(10) NOT NULL,
+    sent_at DATETIME NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'sent',
+
+    CONSTRAINT fk_notification_case
+        FOREIGN KEY (case_id) REFERENCES `case`(case_id),
+
+    CONSTRAINT chk_notification_role
+        CHECK (recipient_role IN (
+            'safety_lead',
+            'safety_officer',
+            'unit_manager',
+            'quality_committee'
+        )),
+
+    CONSTRAINT chk_notification_channel
+        CHECK (channel IN ('email', 'sms'))
 );
