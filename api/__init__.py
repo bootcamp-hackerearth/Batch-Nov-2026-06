@@ -1,0 +1,22 @@
+from flask import Flask
+from api.config import Config
+from api.extensions import db, migrate
+from api.errors import register_error_handlers
+
+
+def create_app():
+    app = Flask(__name__)
+
+    app.config.from_object(Config)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+
+    from api import orm_models
+    from api.blueprints.reports import report_submission_bp
+
+    app.register_blueprint(report_submission_bp)
+
+    register_error_handlers(app)
+
+    return app
