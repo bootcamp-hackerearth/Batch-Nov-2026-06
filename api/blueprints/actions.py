@@ -130,5 +130,107 @@ def add_action(case_id):
         "action_id": action.action_id
     }), 201
 
+@actions_bp.route("/actions/<action_id>/complete", methods=["POST"])
+def complete_action(action_id):
+    data = request.get_json(silent=True)
 
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "A valid JSON object is required."
+        }), 400
+
+    required_fields = ["owner", "evidence_note"]
+
+    missing_fields = [
+        field for field in required_fields
+        if field not in data
+    ]
+
+    if missing_fields:
+        return jsonify({
+            "error": "missing_fields",
+            "message": f"Missing fields: {', '.join(missing_fields)}"
+        }), 400
+
+    owner = data["owner"]
+    evidence_note = data["evidence_note"]
+
+    if not isinstance(owner, str) or not owner.strip():
+        return jsonify({
+            "error": "invalid_owner",
+            "message": "Owner must be a non-empty string."
+        }), 400
+
+    if not isinstance(evidence_note, str) or not evidence_note.strip():
+        return jsonify({
+            "error": "invalid_evidence_note",
+            "message": "Evidence note is required."
+        }), 400
+
+    try:
+        UUID(action_id)
+    except ValueError:
+        return jsonify({
+            "error": "invalid_action_id",
+            "message": "Invalid action ID format."
+        }), 400
+    
+    action = db.session.get(ActionORM, action_id)
+
+    if action is None:
+        return jsonify({
+            "error": "action_not_found",
+            "message": "Action not found."
+        }), 404
+
+    if action.owner != owner.strip():
+        return jsonify({
+            "error": "owner_permission_denied",
+            "message": "Only the assigned owner can complete this action."
+        }), 403
+    
+    if action.status != "open":
+        return jsonify({
+            "error": "invalid_action_status",
+            "message": "Only open actions can be completed."
+        }), 409
+
+    try:
+        action.status = "complete"
+        action.evidence_note = evidence_note.strip()
+
+        case = db.session.get(CaseORM, action.case_id)
+
+        if case is None:
+            return jsonify({
+                "error": "case_not_found",
+                "message": "Associated case not found."
+            }), 404
+
+        # case status updation
+        case_actions = ActionORM.query.filter_by(
+            case_id=action.case_id
+        ).all()
+
+        if all(
+            item.status in ("complete", "verified")
+            for item in case_actions
+        ):
+            case.status = "verifying"
+        else:
+            case.status = "actions_open"
+
+        db.session.commit()
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({
+            "error": "action_completion_failed",
+            "message": "Failed to complete action."
+        }), 500
+
+    return jsonify({
+        "status": action.status
+    }), 200
 
