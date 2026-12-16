@@ -8,5 +8,6 @@ from models.enums import (
     CaseSeverity,
     Priority,
     Channel,
-    ActionType
+    ActionType,
+    CaseStatus
 )
