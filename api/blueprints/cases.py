@@ -1,4 +1,6 @@
 from flask import Blueprint, request, jsonify
+from api.services.case_service import CaseService
+
 from uuid import UUID
 from api.orm_models import CaseORM
 from api.extensions import db
@@ -8,51 +10,37 @@ from sqlalchemy.exc import SQLAlchemyError
 
 cases_bp = Blueprint("cases", __name__)
 
+case_service = CaseService()
 
 @cases_bp.route("/cases", methods=["GET"])
 def get_cases():
-    query = CaseORM.query
-
     status = request.args.get("status")
     priority = request.args.get("priority")
 
-    # status and priority validation
-    if status is not None and status not in {item.value for item in CaseStatus}:
-        return jsonify({
-            "error": "invalid_status",
-            "message": "Invalid case status."
-        }), 400
+    try:
+        cases = case_service.get_cases(
+            status=status,
+            priority=priority,
+        )
 
-    if priority is not None and priority not in {item.value for item in Priority}:
-        return jsonify({
-            "error": "invalid_priority",
-            "message": "Invalid case priority."
-        }), 400
-    
-    if status:
-        query = query.filter_by(status=status)
+        return jsonify(cases), 200
 
-    if priority:
-        query = query.filter_by(priority=priority)
+    except ValueError as error:
+        message = str(error)
 
-    cases = query.all()
+        if message == "Invalid case status.":
+            return jsonify({
+                "error": "invalid_status",
+                "message": message,
+            }), 400
 
-    return jsonify([
-        {
-            "case_id": case.case_id,
-            "report_id": case.report_id,
-            "severity": case.severity,
-            "priority": case.priority,
-            "status": case.status,
-            "root_cause": case.root_cause,
-            "opened_at": case.opened_at.isoformat(),
-            "closed_at": (
-                case.closed_at.isoformat()
-                if case.closed_at else None
-            ),
-        }
-        for case in cases
-    ]), 200
+        if message == "Invalid case priority.":
+            return jsonify({
+                "error": "invalid_priority",
+                "message": message,
+            }), 400
+
+        raise
 
 
 
