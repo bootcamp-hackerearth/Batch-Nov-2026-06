@@ -6,6 +6,7 @@ from exceptions import (
     CaseClosedError,
     CaseNotClosableError,
     OwnerPermissionError,
+    InvalidFilterError,
 )
 
 from intake.exceptions import ValidationError
@@ -52,6 +53,14 @@ def register_error_handlers(app):
             "error": "access_denied",
             "message": str(error)
         }), 403
+
+
+    @app.errorhandler(InvalidFilterError)
+    def handle_invalid_filter(error):
+        return jsonify({
+            "error": "invalid_filter",
+            "message": str(error)
+        }), 422
 
 
         # API endpoint not found

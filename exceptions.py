@@ -18,3 +18,8 @@ class CaseNotClosableError(SafetyReportingError):
 
 class OwnerPermissionError(SafetyReportingError):
     """Raised when initiator is not same as the owner"""
+
+
+class InvalidFilterError(SafetyReportingError):
+    """Raised when an invalid case filter is provided."""
+    pass
