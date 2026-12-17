@@ -9,6 +9,8 @@ from exceptions import (
     InvalidFilterError,
     CaseNotFoundError,
     InvalidInvestigationError,
+    InvalidActionError,
+    PastDueDateError,
 )
 
 from intake.exceptions import ValidationError
@@ -81,6 +83,19 @@ def register_error_handlers(app):
             "message": str(error)
         }), 422
 
+    @app.errorhandler(InvalidActionError)
+    def handle_invalid_action(error):
+        return jsonify({
+            "error": "invalid_action",
+            "message": str(error)
+        }), 422
+
+    @app.errorhandler(PastDueDateError)
+    def handle_past_due_date(error):
+        return jsonify({
+            "error": "past_due_date",
+            "message": str(error)
+        }), 422
 
 
         # API endpoint not found

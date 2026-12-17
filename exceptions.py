@@ -33,3 +33,10 @@ class CaseNotFoundError(SafetyReportingError):
 class InvalidInvestigationError(SafetyReportingError):
     """Raised when investigation data is invalid."""
     pass
+
+
+class InvalidActionError(SafetyReportingError):
+    pass
+
+class PastDueDateError(SafetyReportingError):
+    pass

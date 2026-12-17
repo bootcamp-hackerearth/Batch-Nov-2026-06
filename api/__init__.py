@@ -5,6 +5,7 @@ from api.extensions import db, migrate, cors
 from api.errors import register_error_handlers
 from api.config import DevelopmentConfig
 from api.blueprints.reports import reports_bp
+from api.blueprints.actions import actions_bp
 from api.blueprints.cases import cases_bp
 
 
@@ -23,6 +24,7 @@ def create_app(config_name=None):
     #registering blueprints
     app.register_blueprint(reports_bp)
     app.register_blueprint(cases_bp)
+    app.register_blueprint(actions_bp)
 
     # 4. Import ORM models
     from api.orm_models import (
