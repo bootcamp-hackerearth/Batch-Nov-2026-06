@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime, timezone
-from models import CaseStatus, Priority
+from models import CaseStatus, Priority, ActionStatus
 from api.orm_models import Case
 from api.extensions import db
 
@@ -138,4 +138,71 @@ def save_investigation(case_id):
         "case_id": str(case.case_id),
         "status": case.status.value,
         "root_cause": case.root_cause
+    }), 200
+
+
+@case_bp.route("/<case_id>/close", methods=["PATCH"])
+def close_case(case_id):
+
+    case = db.session.get(Case, case_id)
+
+    if case is None:
+        return jsonify({
+            "error": "case_not_found",
+            "message": "Case not found."
+        }), 404
+
+    if case.status == CaseStatus.CLOSED:
+        return jsonify({
+            "error": "case_already_closed",
+            "message": "This case is already closed."
+        }), 409
+
+    if case.status != CaseStatus.VERIFYING:
+        return jsonify({
+            "error": "case_not_ready_to_close",
+            "message": "Case must be in verifying status before closing."
+        }), 409
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a valid JSON object."
+        }), 422
+
+    closing_note = data.get("closing_note")
+
+    if not isinstance(closing_note, str) or not closing_note.strip():
+        return jsonify({
+            "error": "invalid_closing_note",
+            "message": "closing_note must be a non-empty string."
+        }), 422
+
+    # Check whether all actions are verified
+    all_verified = all(
+        action.status == ActionStatus.VERIFIED
+        for action in case.actions
+    )
+
+    if not case.actions or not all_verified:
+        return jsonify({
+            "error": "action_not_verified",
+            "message": "All actions must be verified before closing the case."
+        }), 422
+
+    try:
+        case.closing_note = closing_note.strip()
+        case.status = CaseStatus.CLOSED
+        case.closed_at = datetime.now(timezone.utc)
+
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+    return jsonify({
+        "status": case.status.value
     }), 200
