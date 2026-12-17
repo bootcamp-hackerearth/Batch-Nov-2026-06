@@ -184,3 +184,70 @@ def complete_action(action_id):
         "status": action.status.value
     }), 200
 
+
+
+@action_bp.route("/actions/<action_id>/verify", methods=["PATCH"])
+def verify_action(action_id):
+
+    action = db.session.get(Action, action_id)
+
+    if action is None:
+        return jsonify({
+            "error": "action_not_found",
+            "message": "Action not found."
+        }), 404
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a valid JSON object."
+        }), 422
+
+    if "verifier_id" not in data:
+        return jsonify({
+            "error": "missing_fields",
+            "message": "Missing required field: verifier_id"
+        }), 422
+
+    verifier_id = data["verifier_id"]
+
+    if not isinstance(verifier_id, str) or not verifier_id.strip():
+        return jsonify({
+            "error": "invalid_field",
+            "message": "verifier_id must be a non-empty string."
+        }), 422
+
+    if verifier_id.strip() == action.owner:
+        return jsonify({
+            "error": "unauthorized",
+            "message": "The action owner cannot verify their own action."
+        }), 403
+
+    if action.status != ActionStatus.COMPLETE:
+        return jsonify({
+            "error": "action_not_complete",
+            "message": "Only completed actions can be verified."
+        }), 422
+
+    case = db.session.get(Case, action.case_id)
+
+    if case.status != CaseStatus.VERIFYING:
+        return jsonify({
+            "error": "case_not_ready_for_verification",
+            "message": "The case must be in verifying status."
+        }), 422
+
+    try:
+        action.status = ActionStatus.VERIFIED
+        action.verified_by = verifier_id.strip()
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+    return jsonify({
+        "status": action.status.value
+    }), 200
