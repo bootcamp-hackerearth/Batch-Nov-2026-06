@@ -1,5 +1,6 @@
 from datetime import datetime
-
+import logging
+from api.services.pattern_service import PatternService
 from api.extensions import db
 from api.repositories.report_repository import ReportRepository
 from api.orm_models import (
@@ -22,10 +23,13 @@ from intake import ReportValidator
 from triage import TriageRules
 from utilities.utilities import load_name_list
 
+logger = logging.getLogger(__name__)
+
 class ReportService:
 
-    def __init__(self, repository=None):
+    def __init__(self, repository=None, pattern_service=None):
         self.repository = repository or ReportRepository()
+        self.pattern_service = pattern_service or PatternService()
 
     def submit_report(self, data):
         event_at = datetime.fromisoformat(
@@ -129,6 +133,16 @@ class ReportService:
         except Exception:
             db.session.rollback()
             raise
+
+        # Pattern detection after successful report submission
+        try:
+            self.pattern_service.detect_patterns()
+
+        except Exception:
+            db.session.rollback()
+            logger.exception(
+                "Pattern detection failed after report submission."
+            )
 
         return {
             "report_id": str(report.report_id),
