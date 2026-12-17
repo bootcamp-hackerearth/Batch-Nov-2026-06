@@ -1,5 +1,6 @@
 from api.repositories.case_repository import CaseRepository
 from models.enums import CaseStatus, Priority
+from api.extensions import db
 
 
 class CaseService:
@@ -41,3 +42,42 @@ class CaseService:
             }
             for case in cases
         ]
+
+    def update_investigation(self, case_id, category, detail):
+        valid_categories = (
+            "people",
+            "process",
+            "equipment",
+            "environment",
+        )
+
+        if category not in valid_categories:
+            raise ValueError("Invalid root cause category.")
+
+        if not isinstance(detail, str) or not detail.strip():
+            raise ValueError(
+                "Investigation detail must be a non-empty string."
+            )
+
+        case = self.repository.get_case_by_id(case_id)
+
+        if case is None:
+            raise LookupError("Investigation case not found.")
+
+        if case.status == CaseStatus.CLOSED.value:
+            raise PermissionError("A closed case cannot be modified.")
+
+        root_cause = dict(case.root_cause)
+        root_cause[category] = detail.strip()
+        case.root_cause = root_cause
+
+        if case.status == CaseStatus.OPEN.value:
+            case.status = CaseStatus.INVESTIGATING.value
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        return case.status

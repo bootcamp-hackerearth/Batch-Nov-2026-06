@@ -43,7 +43,6 @@ def get_cases():
         raise
 
 
-
 @cases_bp.route("/cases/<case_id>/investigation", methods=["PATCH"])
 def update_investigation(case_id):
     data = request.get_json(silent=True)
@@ -57,20 +56,6 @@ def update_investigation(case_id):
     category = data.get("category")
     detail = data.get("detail")
 
-    valid_categories = ("people", "process", "equipment", "environment")
-
-    if category not in valid_categories:
-        return jsonify({
-            "error": "invalid_category",
-            "message": "Invalid root cause category."
-        }), 400
-
-    if not isinstance(detail, str) or not detail.strip():
-        return jsonify({
-            "error": "invalid_detail",
-            "message": "Investigation detail must be a non-empty string."
-        }), 400
-
     try:
         UUID(case_id)
     except ValueError:
@@ -78,34 +63,44 @@ def update_investigation(case_id):
             "error": "invalid_case_id",
             "message": "Invalid case ID format."
         }), 400
-    
-    case = db.session.get(CaseORM, case_id)
 
-    if case is None:
+    try:
+        status = case_service.update_investigation(
+            case_id=case_id,
+            category=category,
+            detail=detail,
+        )
+
+        return jsonify({"status": status}), 200
+
+    except ValueError as error:
+        message = str(error)
+
+        if message == "Invalid root cause category.":
+            return jsonify({
+                "error": "invalid_category",
+                "message": message,
+            }), 400
+
+        if message == "Investigation detail must be a non-empty string.":
+            return jsonify({
+                "error": "invalid_detail",
+                "message": message,
+            }), 400
+
+        raise
+
+    except LookupError as error:
         return jsonify({
             "error": "case_not_found",
-            "message": "Investigation case not found."
+            "message": str(error),
         }), 404
 
-    if case.status == CaseStatus.CLOSED.value:
+    except PermissionError as error:
         return jsonify({
             "error": "case_closed",
-            "message": "A closed case cannot be modified."
+            "message": str(error),
         }), 409
-
-    root_cause = dict(case.root_cause)
-    root_cause[category] = detail.strip()
-    case.root_cause = root_cause
-
-    if case.status == CaseStatus.OPEN.value:
-        case.status = CaseStatus.INVESTIGATING.value
-
-    db.session.commit()
-
-    return jsonify({
-        "status": case.status
-    }), 200
-
 
 @cases_bp.route("/cases/<case_id>/close", methods=["POST"])
 def close_case(case_id):

@@ -1,4 +1,5 @@
 from api.orm_models import CaseORM
+from api.extensions import db
 
 class CaseRepository:
 
@@ -12,3 +13,6 @@ class CaseRepository:
             query = query.filter_by(priority=priority)
 
         return query.all()
+
+    def get_case_by_id(self, case_id):
+        return db.session.get(CaseORM, case_id)
