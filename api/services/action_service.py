@@ -4,7 +4,7 @@ from api.extensions import db
 from api.repositories.action_repository import ActionRepository
 from api.repositories.case_repository import CaseRepository
 from api.orm_models import ActionORM
-from models.enums import ActionType, CaseStatus
+from models.enums import ActionType, CaseStatus, ActionStatus
 
 class ActionService:
 
@@ -58,3 +58,49 @@ class ActionService:
             raise
 
         return action.action_id
+
+
+    def complete_action(self, action_id, owner, evidence_note):
+        action = self.action_repository.get_action_by_id(action_id)
+
+        if action is None:
+            raise LookupError("Action not found.")
+
+        if action.owner != owner.strip():
+            raise PermissionError(
+                "Only the assigned owner can complete this action."
+            )
+
+        if action.status != ActionStatus.OPEN.value:
+            raise ValueError("Only open actions can be completed.")
+
+        case = self.case_repository.get_case_by_id(action.case_id)
+
+        if case is None:
+            raise LookupError("Associated case not found.")
+
+        action.status = ActionStatus.COMPLETE.value
+        action.evidence_note = evidence_note.strip()
+
+        case_actions = self.action_repository.get_actions_by_case_id(
+            action.case_id
+        )
+
+        if all(
+            item.status in (
+                ActionStatus.COMPLETE.value,
+                ActionStatus.VERIFIED.value,
+            )
+            for item in case_actions
+        ):
+            case.status = CaseStatus.VERIFYING.value
+        else:
+            case.status = CaseStatus.ACTIONS_OPEN.value
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        return action.status

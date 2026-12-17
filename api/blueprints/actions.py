@@ -3,8 +3,7 @@ from uuid import UUID
 
 from flask import Blueprint, request, jsonify
 from api.extensions import db
-from api.orm_models import ActionORM, CaseORM
-from models.enums import ActionType, CaseStatus
+from api.orm_models import ActionORM
 from sqlalchemy.exc import SQLAlchemyError
 
 from api.services.action_service import ActionService
@@ -176,66 +175,49 @@ def complete_action(action_id):
             "error": "invalid_action_id",
             "message": "Invalid action ID format."
         }), 400
-    
-    action = db.session.get(ActionORM, action_id)
-
-    if action is None:
-        return jsonify({
-            "error": "action_not_found",
-            "message": "Action not found."
-        }), 404
-
-    if action.owner != owner.strip():
-        return jsonify({
-            "error": "owner_permission_denied",
-            "message": "Only the assigned owner can complete this action."
-        }), 403
-    
-    if action.status != "open":
-        return jsonify({
-            "error": "invalid_action_status",
-            "message": "Only open actions can be completed."
-        }), 409
 
     try:
-        case = db.session.get(CaseORM, action.case_id)
-        
-        if case is None:
+        status = action_service.complete_action(
+            action_id=action_id,
+            owner=owner,
+            evidence_note=evidence_note,
+        )
+
+        return jsonify({"status": status}), 200
+
+    except LookupError as error:
+        message = str(error)
+
+        if message == "Associated case not found.":
             return jsonify({
                 "error": "case_not_found",
-                "message": "Associated case not found."
+                "message": message,
             }), 404
-        
-        action.status = "complete"
-        action.evidence_note = evidence_note.strip()
 
-        # case status updation
-        case_actions = ActionORM.query.filter_by(
-            case_id=action.case_id
-        ).all()
+        return jsonify({
+            "error": "action_not_found",
+            "message": message,
+        }), 404
 
-        if all(
-            item.status in ("complete", "verified")
-            for item in case_actions
-        ):
-            case.status = "verifying"
-        else:
-            case.status = "actions_open"
+    except PermissionError as error:
+        return jsonify({
+            "error": "owner_permission_denied",
+            "message": str(error),
+        }), 403
 
-        db.session.commit()
+    except ValueError as error:
+        return jsonify({
+            "error": "invalid_action_status",
+            "message": str(error),
+        }), 409
 
     except SQLAlchemyError:
-        db.session.rollback()
         return jsonify({
             "error": "action_completion_failed",
             "message": "Failed to complete action."
         }), 500
 
-    return jsonify({
-        "status": action.status
-    }), 200
-
-
+    
 @actions_bp.route("/actions/<action_id>/verify", methods=["POST"])
 def verify_action(action_id):
     data = request.get_json(silent=True)
