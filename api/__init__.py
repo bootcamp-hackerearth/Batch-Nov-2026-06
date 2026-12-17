@@ -4,6 +4,7 @@ from flask import Flask, jsonify
 from api.extensions import db, migrate, cors
 from api.errors import register_error_handlers
 from api.config import DevelopmentConfig
+from api.blueprints.reports import reports_bp
 
 
 def create_app(config_name=None):
@@ -17,6 +18,9 @@ def create_app(config_name=None):
     db.init_app(app)
     migrate.init_app(app, db)
     cors.init_app(app)
+
+    #registering blueprints
+    app.register_blueprint(reports_bp)
 
     # 4. Import ORM models
     from api.orm_models import (
@@ -35,5 +39,16 @@ def create_app(config_name=None):
     @app.route("/api/v1/health", methods=["GET"])
     def health_check():
         return jsonify({"status": "ok"}), 200
+
+    #loading patients names
+    with open("data/patient_name_list.txt", "r") as file:
+        patient_names = {
+            name.strip()
+            for name in file
+            if name.strip()
+        }
+
+    app.config["PATIENT_NAMES"] = patient_names
+
 
     return app
