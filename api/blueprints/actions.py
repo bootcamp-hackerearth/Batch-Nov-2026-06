@@ -3,8 +3,7 @@ from flask import Blueprint, request, jsonify
 
 from api.services.action_api_service import ActionApiService
 from api.services.action_complete_service import ActionCompleteService
-from exceptions import InvalidActionError
-
+from api.services.action_verify_service import ActionVerifyService
 
 actions_bp = Blueprint(
     "actions",
@@ -81,6 +80,42 @@ def complete_action(action_id):
         action_id,
         actor,
         evidence_note
+    )
+
+    # 5. Return response
+    return jsonify({
+        "status": action.status.value
+    }), 200
+
+
+
+
+@actions_bp.route("/actions/<action_id>/verify", methods=["POST"])
+def verify_action(action_id):
+
+    # 1. Check whether request body is JSON
+    if not request.is_json:
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be JSON."
+        }), 400
+
+    # 2. Read JSON data
+    data = request.get_json()
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a JSON object."
+        }), 400
+
+    # 3. Get verifier ID
+    verifier_id = data.get("verifier_id")
+
+    # 4. Call service
+    action = ActionVerifyService().verify(
+        action_id,
+        verifier_id
     )
 
     # 5. Return response

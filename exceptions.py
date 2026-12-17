@@ -47,3 +47,7 @@ class ActionNotFoundError(SafetyReportingError):
 
 class ActionStateError(SafetyReportingError):
     """Raised when an action cannot be completed in its current state."""
+    
+
+class ActionNotCompleteError(SafetyReportingError):
+    """Raised when someone tries to verify an action that is not complete."""

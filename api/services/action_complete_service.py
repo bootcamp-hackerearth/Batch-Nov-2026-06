@@ -10,6 +10,7 @@ from exceptions import (
 from api.repositories.action_persistence import ActionPersistence
 from api.repositories.case_persistence import CasePersistence
 from api.mappers.case_mapper import case_from_row
+from api.services.action_status_helper import refresh_case_status
 
 
 class ActionCompleteService:
@@ -63,14 +64,9 @@ class ActionCompleteService:
             if item.action_id == action.action_id:
                 item.status = action.status
 
-        all_finished = all(
-            item.status in (ActionStatus.COMPLETE, ActionStatus.VERIFIED)
-            for item in actions
-        )
 
         # 8. Move case to verifying if all actions are finished
-        if all_finished:
-            case.status = CaseStatus.VERIFYING
+        refresh_case_status(case, actions)
 
         # 9. Save action and case together
         self.action_persistence.save_action_and_case(action, case)

@@ -13,6 +13,7 @@ from exceptions import (
     PastDueDateError,
     ActionNotFoundError,
     ActionStateError,
+    ActionNotCompleteError,
 )
 
 from intake.exceptions import ValidationError
@@ -66,6 +67,13 @@ def register_error_handlers(app):
             "error": "action_state_error",
             "message": str(error)
         }), 409
+
+    @app.errorhandler(ActionNotCompleteError)
+    def handle_action_not_complete(error):
+        return jsonify({
+            "error": "action_not_complete",
+            "message": str(error)
+        }), 422
 
     # Owner permission error
     @app.errorhandler(OwnerPermissionError)

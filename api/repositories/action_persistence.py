@@ -86,6 +86,7 @@ class ActionPersistence:
             # Update action
             action_row.status = action.status.value
             action_row.evidence_note = action.evidence_note
+            action_row.verified_by = action.verified_by
 
             # Update case
             case_row.status = case.status.value
