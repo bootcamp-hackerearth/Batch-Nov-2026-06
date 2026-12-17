@@ -1,6 +1,7 @@
 from api.repositories.case_repository import CaseRepository
-from models.enums import CaseStatus, Priority
+from models.enums import CaseStatus, Priority, ActionStatus
 from api.extensions import db
+from datetime import datetime, timezone
 
 
 class CaseService:
@@ -76,6 +77,42 @@ class CaseService:
 
         try:
             db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        return case.status
+
+    def close_case(self, case_id, closing_note):
+        case = self.repository.get_case_by_id(case_id)
+
+        if case is None:
+            raise LookupError("Investigation case not found.")
+
+        if case.status == CaseStatus.CLOSED.value:
+            raise PermissionError("Case is already closed.")
+
+        if case.status != CaseStatus.VERIFYING.value:
+            raise ValueError("Case must be in verifying status.")
+
+        actions = case.actions
+
+        if not actions:
+            raise ValueError("Case must have at least one action.")
+
+        if any(
+            action.status != ActionStatus.VERIFIED.value
+            for action in actions
+        ):
+            raise ValueError("All actions must be verified.")
+
+        try:
+            case.closing_note = closing_note.strip()
+            case.closed_at = datetime.now(timezone.utc)
+            case.status = CaseStatus.CLOSED.value
+
+            db.session.commit()
+
         except Exception:
             db.session.rollback()
             raise
