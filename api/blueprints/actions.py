@@ -2,8 +2,6 @@ from datetime import date
 from uuid import UUID
 
 from flask import Blueprint, request, jsonify
-from api.extensions import db
-from api.orm_models import ActionORM
 from sqlalchemy.exc import SQLAlchemyError
 
 from api.services.action_service import ActionService
@@ -218,6 +216,7 @@ def complete_action(action_id):
         }), 500
 
     
+
 @actions_bp.route("/actions/<action_id>/verify", methods=["POST"])
 def verify_action(action_id):
     data = request.get_json(silent=True)
@@ -250,39 +249,36 @@ def verify_action(action_id):
             "message": "Invalid action ID format."
         }), 400
 
-    action = db.session.get(ActionORM, action_id)
+    try:
+        status = action_service.verify_action(
+            action_id,
+            verifier_id.strip()
+        )
 
-    if action is None:
+        return jsonify({
+            "status": status
+        }), 200
+
+    except LookupError as error:
         return jsonify({
             "error": "action_not_found",
-            "message": "Action not found."
+            "message": str(error)
         }), 404
 
-    if action.status != "complete":
-        return jsonify({
-            "error": "invalid_action_status",
-            "message": "Only completed actions can be verified."
-        }), 409
-
-    if action.owner == verifier_id.strip():
+    except PermissionError:
         return jsonify({
             "error": "owner_permission_denied",
             "message": "Action owner cannot verify their own action."
         }), 403
 
-    try:
-        action.status = "verified"
-        action.verified_by = verifier_id.strip()
-
-        db.session.commit()
+    except ValueError as error:
+        return jsonify({
+            "error": "invalid_action_status",
+            "message": str(error)
+        }), 409
 
     except SQLAlchemyError:
-        db.session.rollback()
         return jsonify({
             "error": "action_verification_failed",
             "message": "Failed to verify action."
         }), 500
-
-    return jsonify({
-        "status": action.status
-    }), 200

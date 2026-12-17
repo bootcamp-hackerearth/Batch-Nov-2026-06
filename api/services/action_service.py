@@ -104,3 +104,26 @@ class ActionService:
             raise
 
         return action.status
+
+    def verify_action(self, action_id, verifier_id):
+        action = self.action_repository.get_action_by_id(action_id)
+
+        if action is None:
+            raise LookupError("Action not found.")
+
+        if action.status != ActionStatus.COMPLETE.value:
+            raise ValueError("Only completed actions can be verified.")
+
+        if action.owner == verifier_id:
+            raise PermissionError("The action owner cannot verify their own action.")
+
+        action.status = ActionStatus.VERIFIED.value
+        action.verified_by = verifier_id
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        return action.status
