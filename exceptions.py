@@ -40,3 +40,10 @@ class InvalidActionError(SafetyReportingError):
 
 class PastDueDateError(SafetyReportingError):
     pass
+
+class ActionNotFoundError(SafetyReportingError):
+    """Raised when the requested action does not exist."""
+
+
+class ActionStateError(SafetyReportingError):
+    """Raised when an action cannot be completed in its current state."""

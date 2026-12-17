@@ -11,6 +11,8 @@ from exceptions import (
     InvalidInvestigationError,
     InvalidActionError,
     PastDueDateError,
+    ActionNotFoundError,
+    ActionStateError,
 )
 
 from intake.exceptions import ValidationError
@@ -49,6 +51,21 @@ def register_error_handlers(app):
             "error": "case_not_closable",
             "message": str(error)
         }), 422
+
+    @app.errorhandler(ActionNotFoundError)
+    def handle_action_not_found(error):
+        return jsonify({
+            "error": "action_not_found",
+            "message": str(error)
+        }), 404
+
+
+    @app.errorhandler(ActionStateError)
+    def handle_action_state(error):
+        return jsonify({
+            "error": "action_state_error",
+            "message": str(error)
+        }), 409
 
     # Owner permission error
     @app.errorhandler(OwnerPermissionError)

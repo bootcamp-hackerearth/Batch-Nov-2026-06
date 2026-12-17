@@ -2,6 +2,7 @@
 from flask import Blueprint, request, jsonify
 
 from api.services.action_api_service import ActionApiService
+from api.services.action_complete_service import ActionCompleteService
 from exceptions import InvalidActionError
 
 
@@ -42,3 +43,47 @@ def add_action(case_id):
     return jsonify({
         "action_id": str(action.action_id)
     }), 201
+
+
+
+@actions_bp.route("/actions/<action_id>/complete", methods=["POST"])
+def complete_action(action_id):
+
+    # 1. Identify who is making the request
+    actor = request.headers.get("X-User-Id")
+
+    if not actor or not actor.strip():
+        return jsonify({
+            "error": "missing_user",
+            "message": "X-User-Id header is required."
+        }), 400
+
+    # 2. Check whether request contains JSON
+    if not request.is_json:
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be JSON."
+        }), 400
+
+    data = request.get_json()
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a JSON object."
+        }), 400
+
+    # 3. Get evidence note
+    evidence_note = data.get("evidence_note")
+
+    # 4. Call service
+    action = ActionCompleteService().complete(
+        action_id,
+        actor,
+        evidence_note
+    )
+
+    # 5. Return response
+    return jsonify({
+        "status": action.status.value
+    }), 200
