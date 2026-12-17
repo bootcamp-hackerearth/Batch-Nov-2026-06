@@ -7,13 +7,15 @@ from api.orm_models import ActionORM, CaseORM
 from models.enums import ActionType, CaseStatus
 from sqlalchemy.exc import SQLAlchemyError
 
+from api.services.action_service import ActionService
+
 
 actions_bp = Blueprint("actions", __name__)
 
+action_service = ActionService()
+
 @actions_bp.route("/cases/<case_id>/actions",methods=["POST"])
 def add_action(case_id):
-
-    # Read and validate the request body
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -35,8 +37,6 @@ def add_action(case_id):
             "message": f"Missing fields: {', '.join(missing_fields)}"
         }), 400
 
-
-    # Validation
     description = data["description"]
     owner = data["owner"]
     due_date_value = data["due_date"]
@@ -67,12 +67,6 @@ def add_action(case_id):
             "message": "Due date must be in YYYY-MM-DD format."
         }), 400
 
-    if due_date < date.today():
-        return jsonify({
-            "error": "invalid_due_date",
-            "message": "Due date cannot be in the past."
-        }), 422
-
     try:
         UUID(case_id)
     except ValueError:
@@ -81,54 +75,61 @@ def add_action(case_id):
             "message": "Invalid case ID format."
         }), 400
 
-    case = db.session.get(CaseORM, case_id)
-
-    if case is None:
-        return jsonify({
-            "error": "case_not_found",
-            "message": "Case not found."
-        }), 404
-
-    if case.status == CaseStatus.CLOSED.value:
-        return jsonify({
-            "error": "case_closed",
-            "message": "Cannot add actions to a closed case."
-        }), 409
-
     action_type_value = data.get("action_type", "other")
 
     try:
-        action_type = ActionType(action_type_value)
-    except (ValueError, TypeError):
+        action_id = action_service.add_action(
+            case_id=case_id,
+            description=description,
+            owner=owner,
+            due_date=due_date,
+            action_type_value=action_type_value,
+        )
+
+        return jsonify({
+            "action_id": action_id
+        }), 201
+
+    except ValueError as error:
+        message = str(error)
+
+        if message == "Due date cannot be in the past.":
+            return jsonify({
+                "error": "invalid_due_date",
+                "message": message,
+            }), 422
+
+        if message == "Invalid action type.":
+            return jsonify({
+                "error": "invalid_action_type",
+                "message": message,
+            }), 400
+
+        raise
+
+    except TypeError:
         return jsonify({
             "error": "invalid_action_type",
             "message": "Invalid action type."
         }), 400
 
-    try:
-        action = ActionORM(
-            case_id=case_id,
-            description=description.strip(),
-            owner=owner.strip(),
-            due_date=due_date,
-            action_type=action_type.value
-        )
+    except LookupError as error:
+        return jsonify({
+            "error": "case_not_found",
+            "message": str(error),
+        }), 404
 
-        case.status = CaseStatus.ACTIONS_OPEN.value
-
-        db.session.add(action)
-        db.session.commit()
+    except PermissionError as error:
+        return jsonify({
+            "error": "case_closed",
+            "message": str(error),
+        }), 409
 
     except SQLAlchemyError:
-        db.session.rollback()
         return jsonify({
             "error": "action_creation_failed",
             "message": "Failed to create action."
         }), 500
-
-    return jsonify({
-        "action_id": action.action_id
-    }), 201
 
 @actions_bp.route("/actions/<action_id>/complete", methods=["POST"])
 def complete_action(action_id):
