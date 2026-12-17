@@ -7,6 +7,8 @@ from exceptions import (
     CaseNotClosableError,
     OwnerPermissionError,
     InvalidFilterError,
+    CaseNotFoundError,
+    InvalidInvestigationError,
 )
 
 from intake.exceptions import ValidationError
@@ -61,6 +63,24 @@ def register_error_handlers(app):
             "error": "invalid_filter",
             "message": str(error)
         }), 422
+
+
+    
+    @app.errorhandler(CaseNotFoundError)
+    def handle_case_not_found(error):
+        return jsonify({
+            "error": "case_not_found",
+            "message": str(error)
+        }), 404
+
+
+    @app.errorhandler(InvalidInvestigationError)
+    def handle_invalid_investigation(error):
+        return jsonify({
+            "error": "invalid_investigation",
+            "message": str(error)
+        }), 422
+
 
 
         # API endpoint not found

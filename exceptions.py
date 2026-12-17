@@ -23,3 +23,13 @@ class OwnerPermissionError(SafetyReportingError):
 class InvalidFilterError(SafetyReportingError):
     """Raised when an invalid case filter is provided."""
     pass
+
+
+class CaseNotFoundError(SafetyReportingError):
+    """Raised when the requested case does not exist."""
+    pass
+
+
+class InvalidInvestigationError(SafetyReportingError):
+    """Raised when investigation data is invalid."""
+    pass

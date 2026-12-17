@@ -81,6 +81,8 @@ class ReportPersistence:
 
                 db.session.add(identity_row)
 
+            # raise RuntimeError("Testing database rollback")
+
             # 7. Commit all rows together
             db.session.commit()
 
