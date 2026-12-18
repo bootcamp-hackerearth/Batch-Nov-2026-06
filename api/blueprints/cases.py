@@ -9,6 +9,7 @@ from exceptions import InvalidFilterError, InvalidInvestigationError
 from api.time_utils import from_db
 from api.repositories.case_persistence import CasePersistence
 from api.services.investigation_service import InvestigationApiService
+from api.services.case_close_service import CaseCloseService
 
 
 
@@ -150,3 +151,35 @@ def save_investigation(case_id):
         "status": case.status.value
     }), 200
 
+
+
+
+@cases_bp.route("/cases/<case_id>/close", methods=["POST"])
+def close_case(case_id):
+
+    # 1. Check whether request body is JSON
+    if not request.is_json:
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be JSON."
+        }), 400
+
+    # 2. Read JSON data
+    data = request.get_json()
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be a JSON object."
+        }), 400
+
+    # 3. Get closing note
+    closing_note = data.get("closing_note")
+
+    # 4. Call service
+    case = CaseCloseService().close(case_id, closing_note)
+
+    # 5. Return response
+    return jsonify({
+        "status": case.status.value
+    }), 200
