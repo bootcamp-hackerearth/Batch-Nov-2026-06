@@ -16,10 +16,14 @@ def create_app():
     from api.blueprints.reports import report_bp
     from api.blueprints.cases import case_bp
     from api.blueprints.actions import action_bp
+    from api.blueprints.patterns import pattern_bp
+    from api.blueprints.export import export_bp
 
     app.register_blueprint(report_bp)
     app.register_blueprint(case_bp)
     app.register_blueprint(action_bp)
+    app.register_blueprint(pattern_bp)
+    app.register_blueprint(export_bp)
     
     register_error_handlers(app)
 
