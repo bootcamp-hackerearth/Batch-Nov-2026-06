@@ -57,7 +57,7 @@ def get_cases():
     return jsonify(case_list), 200
 
 
-@case_bp.route("/<case_id>/investigation", methods=["PATCH"])
+@case_bp.route("/<case_id>/investigation", methods=["POST"])
 def save_investigation(case_id):
 
     case = db.session.get(Case, case_id)
@@ -141,7 +141,7 @@ def save_investigation(case_id):
     }), 200
 
 
-@case_bp.route("/<case_id>/close", methods=["PATCH"])
+@case_bp.route("/<case_id>/close", methods=["POST"])
 def close_case(case_id):
 
     case = db.session.get(Case, case_id)

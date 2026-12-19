@@ -109,7 +109,7 @@ def add_action(case_id):
 
 
 
-@action_bp.route("/actions/<action_id>/complete", methods=["PATCH"])
+@action_bp.route("/actions/<action_id>/complete", methods=["POST"])
 def complete_action(action_id):
 
     action = db.session.get(Action, action_id)
@@ -186,7 +186,7 @@ def complete_action(action_id):
 
 
 
-@action_bp.route("/actions/<action_id>/verify", methods=["PATCH"])
+@action_bp.route("/actions/<action_id>/verify", methods=["POST"])
 def verify_action(action_id):
 
     action = db.session.get(Action, action_id)
