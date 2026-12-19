@@ -8,6 +8,7 @@ from api.blueprints.reports import reports_bp
 from api.blueprints.actions import actions_bp
 from api.blueprints.cases import cases_bp
 from api.blueprints.patterns import patterns_bp
+from api.blueprints.export import export_bp
 
 
 def create_app(config_name=None):
@@ -27,6 +28,7 @@ def create_app(config_name=None):
     app.register_blueprint(cases_bp)
     app.register_blueprint(actions_bp)
     app.register_blueprint(patterns_bp)
+    app.register_blueprint(export_bp)
 
     # 4. Import ORM models
     from api.orm_models import (

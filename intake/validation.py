@@ -9,6 +9,9 @@ class ReportValidator:
 
     def check_narrative(self, text):
 
+        if not text or not text.strip():
+            raise ValidationError("Description cannot be empty.")
+
         if len(text) > config.NARRATIVE_MAX_CHARS:
             raise ValidationError(
                 f"Description should contains only {config.NARRATIVE_MAX_CHARS} characters."
