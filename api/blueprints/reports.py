@@ -1,8 +1,12 @@
+import time
+from config import SERIOUS_ESCALATION_SECONDS
 from flask import Blueprint, request, jsonify
 from datetime import datetime
 from models import EventType, SeverityEstimate, Channel, CaseSeverity
 from intake import ReportValidator, ValidationError
+from patterns.detection_service import PatternDetectionService
 from triage import TriageRules
+from jobs.escalations import EscalationService
 from utilities.utilities import load_name_list
 from api.orm_models import (
     EventReport,
@@ -124,7 +128,10 @@ def submit_report():
             )
 
         db.session.add(report)
-        db.session.flush()
+        db.session.flush() #Executes pending SQL statements.
+
+        pattern_service = PatternDetectionService()
+        pattern_service.detect_patterns()
 
         if "reporter_ref" in data:
             reporter_identity = ReporterIdentity(
@@ -145,6 +152,8 @@ def submit_report():
         db.session.add(case)
         db.session.flush()
 
+        escalation_service = EscalationService()
+        start_time = time.monotonic()
         if case_severity in (CaseSeverity.MAJOR, CaseSeverity.DEATH):
             for channel in (Channel.EMAIL, Channel.SMS):
                 notification = NotificationRecord(
@@ -155,6 +164,13 @@ def submit_report():
                 )
 
                 db.session.add(notification)
+                escalation_service.simulate_delivery(notification)
+                
+            elapsed_time = time.monotonic() - start_time
+            if elapsed_time <= SERIOUS_ESCALATION_SECONDS:
+                print("Escalation completed within 60 seconds.")
+            else:
+                print("Escalation deadline exceeded.")
 
         db.session.commit()
 
