@@ -45,7 +45,14 @@ class CaseORM(db.Model):
             "status IN ('open', 'investigating', 'actions_open', 'verifying', 'closed')",
             name="chk_case_status",
         ),
+         db.Index(
+            "ix_case_status_priority",
+            "status",
+            "priority"
+        )
     )
+
+   
 
     report = db.relationship(
         "EventReportORM",

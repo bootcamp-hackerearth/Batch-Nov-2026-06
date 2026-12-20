@@ -11,12 +11,12 @@ from api.blueprints.patterns import patterns_bp
 from api.blueprints.export import export_bp
 
 
-def create_app(config_name=None):
+def create_app(config_class=DevelopmentConfig):
 
     # 1. Create Flask application
     app = Flask(__name__)
 
-    app.config.from_object(DevelopmentConfig)
+    app.config.from_object(config_class)
 
     # 3. Initialize extensions
     db.init_app(app)

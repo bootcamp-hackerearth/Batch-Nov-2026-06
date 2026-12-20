@@ -36,7 +36,16 @@ class EventReportORM(db.Model):
             "CHAR_LENGTH(narrative) <= 1000",
             name="chk_narrative_length",
         ),
+
+        db.Index(
+            "ix_event_report_unit_type_submitted",
+            "unit_id",
+            "event_type",
+            "submitted_at"
+        )
     )
+
+    
 
 
     case = db.relationship(
