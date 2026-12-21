@@ -1,0 +1,52 @@
+[
+    {
+        "report_id": "10000000-0000-4000-8000-000000000001",
+        "event_at": "2026-12-01T08:30:00+00:00",
+        "unit_id": "4",
+        "event_type": "fall",
+        "severity_estimate": "minor",
+        "narrative": "Patient slipped near the east corridor.",
+        "submitted_at": "2026-12-01T09:00:00+00:00",
+        "high_alert_medicine_tag": false
+    },
+    {
+        "report_id": "10000000-0000-4000-8000-000000000002",
+        "event_at": "2026-12-12T10:15:00+00:00",
+        "unit_id": "4",
+        "event_type": "fall",
+        "severity_estimate": "minor",
+        "narrative": "Patient fell while walking to the dining area.",
+        "submitted_at": "2026-12-12T10:45:00+00:00",
+        "high_alert_medicine_tag": false
+    },
+    {
+        "report_id": "10000000-0000-4000-8000-000000000003",
+        "event_at": "2026-12-22T14:20:00+00:00",
+        "unit_id": "4",
+        "event_type": "fall",
+        "severity_estimate": "major",
+        "narrative": "Patient fell near the patient room entrance.",
+        "submitted_at": "2026-12-22T14:50:00+00:00",
+        "high_alert_medicine_tag": false
+    },
+    {
+        "report_id": "20000000-0000-4000-8000-000000000001",
+        "event_at": "2026-12-08T11:00:00+00:00",
+        "unit_id": "4",
+        "event_type": "medication",
+        "severity_estimate": "no_harm",
+        "narrative": "Medication label discrepancy caught before administration.",
+        "submitted_at": "2026-12-08T11:20:00+00:00",
+        "high_alert_medicine_tag": false
+    },
+    {
+        "report_id": "30000000-0000-4000-8000-000000000001",
+        "event_at": "2026-12-18T16:10:00+00:00",
+        "unit_id": "5",
+        "event_type": "fall",
+        "severity_estimate": "minor",
+        "narrative": "Patient found seated on the floor beside a chair.",
+        "submitted_at": "2026-12-18T16:40:00+00:00",
+        "high_alert_medicine_tag": false
+    }
+]
