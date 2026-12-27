@@ -78,9 +78,10 @@ class PatternDetectionService:
 
         for (unit_id, event_type), group_reports in grouped_reports.items():
 
-            # Sort reports chronologically
-            group_reports.sort(key=lambda report: report.submitted_at)
-
+            # Sort reports chronologically by date
+            group_reports.sort(
+                key=lambda report: report.submitted_at.date()
+            )
             # Check a rolling window for each report
             for current_report in group_reports:
 

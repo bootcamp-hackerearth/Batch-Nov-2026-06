@@ -1,9 +1,10 @@
 from flask import Blueprint, request, jsonify
-from sqlalchemy import select
 
-from api.extensions import db
-from api.orm_models import PatternAlert
-from models.enums import AlertStatus
+from api.schemas.pattern_schema import (
+    validate_pattern_filters,
+    PatternRequestValidationError
+)
+from api.services.pattern_service import PatternService
 
 
 pattern_bp = Blueprint(
@@ -12,32 +13,26 @@ pattern_bp = Blueprint(
     url_prefix="/api/v1/patterns"
 )
 
+pattern_service = PatternService()
+
+
 @pattern_bp.route("", methods=["GET"])
 def get_patterns():
 
     status = request.args.get("status")
 
-    query = select(PatternAlert)
+    # 1. Validate request parameters
+    try:
+        validated_status = validate_pattern_filters(status)
 
-    if status:
-        if status not in [item.value for item in AlertStatus]:
-            return jsonify({
-                "error": "invalid_status",
-                "message": "Invalid alert status."
-            }), 422
+    except PatternRequestValidationError as error:
+        return jsonify({
+            "error": error.error,
+            "message": error.message
+        }), 422
 
-        query = query.where(
-            PatternAlert.status == AlertStatus(status)
-        )
+    # 2. Retrieve pattern alerts
+    alerts = pattern_service.get_patterns(validated_status)
 
-    alerts = db.session.execute(query).scalars().all()
-
-    return jsonify([
-        {
-            "alert_id": str(alert.alert_id),
-            "unit_id": alert.unit_id,
-            "event_type": alert.event_type.value,
-            "count": len(alert.report_ids)
-        }
-        for alert in alerts
-    ]), 200
+    # 3. Return response
+    return jsonify(alerts), 200

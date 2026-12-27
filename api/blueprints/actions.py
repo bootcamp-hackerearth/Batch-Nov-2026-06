@@ -1,10 +1,14 @@
 from flask import Blueprint, request, jsonify
-from datetime import date
 
-from api.extensions import db
-from api.orm_models import Action, Case
-from models.enums import ActionType, ActionStatus, CaseStatus
-from sqlalchemy import select
+from api.schemas.action_schema import (
+    validate_add_action_payload,
+    validate_complete_action_payload,
+    validate_verify_action_payload,
+    ActionRequestValidationError
+)
+
+from api.services.action_service import ActionService
+
 
 action_bp = Blueprint(
     "actions",
@@ -12,242 +16,192 @@ action_bp = Blueprint(
     url_prefix="/api/v1"
 )
 
+action_service = ActionService()
+
+
+# 1. POST /api/v1/cases/<case_id>/actions
 @action_bp.route("/cases/<case_id>/actions", methods=["POST"])
 def add_action(case_id):
 
-    case = db.session.get(Case, case_id)
-
-    if case is None:
-        return jsonify({
-            "error": "case_not_found",
-            "message": "Case not found."
-        }), 404
-
     data = request.get_json(silent=True)
 
-    if not isinstance(data, dict):
+    try:
+        validated_data = validate_add_action_payload(data)
+
+    except ActionRequestValidationError as error:
         return jsonify({
-            "error": "invalid_request",
-            "message": "Request body must be a valid JSON object."
-        }), 422
-
-    required_fields = ["description", "owner", "due_date", "type"]
-
-    missing_fields = [
-        field for field in required_fields
-        if field not in data
-    ]
-
-    if missing_fields:
-        return jsonify({
-            "error": "missing_fields",
-            "message": f"Missing required fields: {', '.join(missing_fields)}"
-        }), 422
-
-    for field in ("description", "owner"):
-        if not isinstance(data[field], str) or not data[field].strip():
-            return jsonify({
-                "error": "invalid_field",
-                "message": f"{field} must be a non-empty string."
-            }), 422
-        
-    if not isinstance(data["due_date"], str) or not data["due_date"].strip():
-        return jsonify({
-            "error": "invalid_due_date",
-            "message": "due_date must be a non-empty string in YYYY-MM-DD format."
+            "error": error.error,
+            "message": error.message
         }), 422
 
     try:
-        due_date = date.fromisoformat(data["due_date"])
-    except (ValueError, TypeError):
-        return jsonify({
-            "error": "invalid_due_date",
-            "message": "due_date must be in YYYY-MM-DD format."
-        }), 422
-
-    if due_date < date.today():
-        return jsonify({
-            "error": "invalid_due_date",
-            "message": "due_date cannot be in the past."
-        }), 422
-
-    action_type = data["type"]
-
-    if not isinstance(action_type, str) or action_type not in [
-        item.value for item in ActionType
-    ]:
-        return jsonify({
-            "error": "invalid_action_type",
-            "message": "Invalid action type."
-        }), 422
-
-    try:
-        if case.status not in (CaseStatus.INVESTIGATING, CaseStatus.ACTIONS_OPEN):
-            return jsonify({
-                "error": "invalid_case_status",
-                "message": "Actions can only be added to cases that are investigating or have actions open."
-            }), 409
-        action = Action(
-            case_id=case.case_id,
-            description=data["description"].strip(),
-            owner=data["owner"].strip(),
-            due_date=due_date,
-            action_type=ActionType(action_type)
+        result = action_service.add_action(
+            case_id,
+            validated_data
         )
-        db.session.add(action)
-        case.status = CaseStatus.ACTIONS_OPEN
 
-        db.session.commit()
+    except ValueError as error:
 
-    except Exception:
-        db.session.rollback()
-        raise
+        error_messages = {
+            "case_not_found": (
+                "case_not_found",
+                "Case not found.",
+                404
+            ),
+            "invalid_case_status": (
+                "invalid_case_status",
+                "Actions can only be added to cases that are investigating or have actions open.",
+                409
+            )
+        }
 
-    return jsonify({
-        "action_id": str(action.action_id)
-    }), 201
+        error_code = str(error)
+
+        if error_code not in error_messages:
+            raise
+
+        code, message, status_code = error_messages[error_code]
+
+        return jsonify({
+            "error": code,
+            "message": message
+        }), status_code
+
+    return jsonify(result), 201
 
 
-
+# 2. POST /api/v1/actions/<action_id>/complete
 @action_bp.route("/actions/<action_id>/complete", methods=["POST"])
 def complete_action(action_id):
 
-    action = db.session.get(Action, action_id)
-
-    if action is None:
-        return jsonify({
-            "error": "action_not_found",
-            "message": "Action not found."
-        }), 404
-
     data = request.get_json(silent=True)
 
-    if not isinstance(data, dict):
+    try:
+        validated_data = validate_complete_action_payload(data)
+
+    except ActionRequestValidationError as error:
         return jsonify({
-            "error": "invalid_request",
-            "message": "Request body must be a valid JSON object."
+            "error": error.error,
+            "message": error.message
         }), 422
 
-    required_fields = ["owner", "evidence_note"]
+    # Get caller identity from HTTP header
+    header_owner = request.headers.get("X-User-Id")
 
-    missing_fields = [
-        field for field in required_fields
-        if field not in data
-    ]
-
-    if missing_fields:
+    if not header_owner or not header_owner.strip():
         return jsonify({
-            "error": "missing_fields",
-            "message": f"Missing required fields: {', '.join(missing_fields)}"
-        }), 422
+            "error": "missing_user_identity",
+            "message": "X-User-Id header is required."
+        }), 401
 
-    for field in ("owner", "evidence_note"):
-        if not isinstance(data[field], str) or not data[field].strip():
-            return jsonify({
-                "error": "invalid_field",
-                "message": f"{field} must be a non-empty string."
-            }), 422
+    header_owner = header_owner.strip()
+    body_owner = validated_data["owner"]
 
-    if data["owner"].strip() != action.owner:
+    # Ensure both identities match
+    if header_owner != body_owner:
         return jsonify({
-            "error": "unauthorized",
-            "message": "Only the assigned owner can complete this action."
+            "error": "identity_mismatch",
+            "message": "X-User-Id must match the owner in the request body."
         }), 403
 
     try:
-        action.evidence_note = data["evidence_note"].strip()
-        action.status = ActionStatus.COMPLETE
-
-        # Get all actions belonging to this case
-        stmt = select(Action).where(
-            Action.case_id == action.case_id
-        )
-        actions = db.session.execute(stmt).scalars().all()
-
-         # Check whether all actions are complete
-        all_completed = all(
-            item.status == ActionStatus.COMPLETE
-            for item in actions
+        result = action_service.complete_action(
+            action_id,
+            validated_data["owner"],
+            validated_data["evidence_note"]
         )
 
-        if all_completed:
-            case = db.session.get(Case, action.case_id)
-            case.status = CaseStatus.VERIFYING
+    except ValueError as error:
 
-        db.session.commit()
+        error_messages = {
+            "action_not_found": (
+                "action_not_found",
+                "Action not found.",
+                404
+            ),
+            "unauthorized": (
+                "unauthorized",
+                "Only the assigned owner can complete this action.",
+                403
+            ),
+            "action_not_open": (
+                "action_not_open",
+                "Only open actions can be completed.",
+                409
+            ),
+        }
 
-    except Exception:
-        db.session.rollback()
-        raise
+        error_code = str(error)
 
-    return jsonify({
-        "status": action.status.value
-    }), 200
+        if error_code not in error_messages:
+            raise
+
+        code, message, status_code = error_messages[error_code]
+
+        return jsonify({
+            "error": code,
+            "message": message
+        }), status_code
+
+    return jsonify(result), 200
 
 
-
+# 3. POST /api/v1/actions/<action_id>/verify
 @action_bp.route("/actions/<action_id>/verify", methods=["POST"])
 def verify_action(action_id):
 
-    action = db.session.get(Action, action_id)
-
-    if action is None:
-        return jsonify({
-            "error": "action_not_found",
-            "message": "Action not found."
-        }), 404
-
     data = request.get_json(silent=True)
 
-    if not isinstance(data, dict):
+    try:
+        validated_data = validate_verify_action_payload(data)
+
+    except ActionRequestValidationError as error:
         return jsonify({
-            "error": "invalid_request",
-            "message": "Request body must be a valid JSON object."
-        }), 422
-
-    if "verifier_id" not in data:
-        return jsonify({
-            "error": "missing_fields",
-            "message": "Missing required field: verifier_id"
-        }), 422
-
-    verifier_id = data["verifier_id"]
-
-    if not isinstance(verifier_id, str) or not verifier_id.strip():
-        return jsonify({
-            "error": "invalid_field",
-            "message": "verifier_id must be a non-empty string."
-        }), 422
-
-    if verifier_id.strip() == action.owner:
-        return jsonify({
-            "error": "unauthorized",
-            "message": "The action owner cannot verify their own action."
-        }), 403
-
-    if action.status != ActionStatus.COMPLETE:
-        return jsonify({
-            "error": "action_not_complete",
-            "message": "Only completed actions can be verified."
-        }), 422
-
-    case = db.session.get(Case, action.case_id)
-
-    if case.status != CaseStatus.VERIFYING:
-        return jsonify({
-            "error": "case_not_ready_for_verification",
-            "message": "The case must be in verifying status."
+            "error": error.error,
+            "message": error.message
         }), 422
 
     try:
-        action.status = ActionStatus.VERIFIED
-        action.verified_by = verifier_id.strip()
-        db.session.commit()
+        result = action_service.verify_action(
+            action_id,
+            validated_data["verifier_id"]
+        )
 
-    except Exception:
-        db.session.rollback()
-        raise
+    except ValueError as error:
 
-    return jsonify({
-        "status": action.status.value
-    }), 200
+        error_messages = {
+            "action_not_found": (
+                "action_not_found",
+                "Action not found.",
+                404
+            ),
+            "unauthorized": (
+                "unauthorized",
+                "The action owner cannot verify their own action.",
+                403
+            ),
+            "action_not_complete": (
+                "action_not_complete",
+                "Only completed actions can be verified.",
+                422
+            ),
+            "case_not_ready_for_verification": (
+                "case_not_ready_for_verification",
+                "The case must be in verifying status.",
+                422
+            )
+        }
+
+        error_code = str(error)
+
+        if error_code not in error_messages:
+            raise
+
+        code, message, status_code = error_messages[error_code]
+
+        return jsonify({
+            "error": code,
+            "message": message
+        }), status_code
+
+    return jsonify(result), 200
