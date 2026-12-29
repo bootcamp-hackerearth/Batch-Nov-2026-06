@@ -13,6 +13,14 @@ class EventReportORM(db.Model):
             "CHAR_LENGTH(narrative) <= 1000",
             name="check_narrative_length",
         ),
+        CheckConstraint(
+            "event_type IN ('medication', 'fall', 'procedure', 'equipment', 'other')",
+            name="check_event_report_type",
+        ),
+        CheckConstraint(
+            "severity_estimate IN ('no_harm', 'minor', 'major', 'death')",
+            name="check_event_report_severity",
+        ),
     )
 
     report_id = db.Column(db.String(36), primary_key=True)
@@ -25,7 +33,7 @@ class EventReportORM(db.Model):
     submitted_at = db.Column(
         db.DateTime,
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
     )
 
     high_alert_medicine_tag = db.Column(

@@ -6,10 +6,10 @@ class CaseRepository:
     def get_cases(self, status=None, priority=None):
         query = CaseORM.query
 
-        if status:
+        if status is not None:
             query = query.filter_by(status=status)
 
-        if priority:
+        if priority is not None:
             query = query.filter_by(priority=priority)
 
         return query.all()

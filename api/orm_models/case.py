@@ -60,7 +60,7 @@ class CaseORM(db.Model):
     opened_at = db.Column(
         db.DateTime,
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
     )
 
     closed_at = db.Column(db.DateTime, nullable=True)

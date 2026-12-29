@@ -1,3 +1,4 @@
+from api.extensions import db
 from api.orm_models import EventReportORM, PatternAlertORM
 
 
@@ -10,6 +11,4 @@ class PatternRepository:
         return PatternAlertORM.query.all()
 
     def save_alerts(self, alerts):
-        from api.extensions import db
-
         db.session.add_all(alerts)

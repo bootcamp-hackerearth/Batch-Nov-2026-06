@@ -2,7 +2,10 @@ from datetime import date
 from uuid import UUID
 
 from flask import Blueprint, request, jsonify
-from sqlalchemy.exc import SQLAlchemyError
+from api.errors import (
+    InvalidRequestError,
+    UnsupportedMediaTypeError,
+)
 
 from api.services.action_service import ActionService
 
@@ -13,13 +16,17 @@ action_service = ActionService()
 
 @actions_bp.route("/cases/<case_id>/actions",methods=["POST"])
 def add_action(case_id):
+
+    if not request.is_json:
+        raise UnsupportedMediaTypeError(
+            "Content-Type must be application/json."
+        )
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({
-            "error": "invalid_request",
-            "message": "A valid JSON object is required."
-        }), 400
+        raise InvalidRequestError(
+            "A valid JSON object is required."
+        )
 
     required_fields = ["description", "owner", "due_date"]
 
@@ -29,114 +36,69 @@ def add_action(case_id):
     ]
 
     if missing_fields:
-        return jsonify({
-            "error": "missing_fields",
-            "message": f"Missing fields: {', '.join(missing_fields)}"
-        }), 400
+        raise InvalidRequestError(
+            f"Missing fields: {', '.join(missing_fields)}"
+        )
 
     description = data["description"]
     owner = data["owner"]
     due_date_value = data["due_date"]
 
     if not isinstance(description, str) or not description.strip():
-        return jsonify({
-            "error": "invalid_description",
-            "message": "Description must be a non-empty string."
-        }), 400
+        raise InvalidRequestError(
+            "Description must be a non-empty string."
+        )
 
     if not isinstance(owner, str) or not owner.strip():
-        return jsonify({
-            "error": "invalid_owner",
-            "message": "Owner must be a non-empty string."
-        }), 400
+        raise InvalidRequestError(
+            "Owner must be a non-empty string."
+        )
 
-    if len(owner) > 100:
-        return jsonify({
-            "error": "invalid_owner",
-            "message": "Owner cannot exceed 100 characters."
-        }), 400
+    if not isinstance(due_date_value, str):
+        raise InvalidRequestError(
+            "Due date must be in YYYY-MM-DD format."
+        )
 
     try:
         due_date = date.fromisoformat(due_date_value)
-    except (ValueError, TypeError):
-        return jsonify({
-            "error": "invalid_due_date",
-            "message": "Due date must be in YYYY-MM-DD format."
-        }), 400
+    except ValueError:
+        raise InvalidRequestError(
+            "Due date must be in YYYY-MM-DD format."
+        ) from None
 
     try:
         UUID(case_id)
     except ValueError:
-        return jsonify({
-            "error": "invalid_case_id",
-            "message": "Invalid case ID format."
-        }), 400
+        raise InvalidRequestError("Invalid case ID format.") from None
 
     action_type_value = data.get("action_type", "other")
 
-    try:
-        action_id = action_service.add_action(
-            case_id=case_id,
-            description=description,
-            owner=owner,
-            due_date=due_date,
-            action_type_value=action_type_value,
-        )
+    action_id = action_service.add_action(
+        case_id=case_id,
+        description=description,
+        owner=owner,
+        due_date=due_date,
+        action_type_value=action_type_value,
+    )
 
-        return jsonify({
-            "action_id": action_id
-        }), 201
+    return jsonify({
+        "action_id": action_id
+    }), 201
 
-    except ValueError as error:
-        message = str(error)
-
-        if message == "Due date cannot be in the past.":
-            return jsonify({
-                "error": "invalid_due_date",
-                "message": message,
-            }), 422
-
-        if message == "Invalid action type.":
-            return jsonify({
-                "error": "invalid_action_type",
-                "message": message,
-            }), 400
-
-        raise
-
-    except TypeError:
-        return jsonify({
-            "error": "invalid_action_type",
-            "message": "Invalid action type."
-        }), 400
-
-    except LookupError as error:
-        return jsonify({
-            "error": "case_not_found",
-            "message": str(error),
-        }), 404
-
-    except PermissionError as error:
-        return jsonify({
-            "error": "case_closed",
-            "message": str(error),
-        }), 409
-
-    except SQLAlchemyError:
-        return jsonify({
-            "error": "action_creation_failed",
-            "message": "Failed to create action."
-        }), 500
 
 @actions_bp.route("/actions/<action_id>/complete", methods=["POST"])
 def complete_action(action_id):
+
+    if not request.is_json:
+        raise UnsupportedMediaTypeError(
+            "Content-Type must be application/json."
+        )
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({
-            "error": "invalid_request",
-            "message": "A valid JSON object is required."
-        }), 400
+        raise InvalidRequestError(
+            "A valid JSON object is required."
+        )
 
     required_fields = ["owner", "evidence_note"]
 
@@ -146,139 +108,73 @@ def complete_action(action_id):
     ]
 
     if missing_fields:
-        return jsonify({
-            "error": "missing_fields",
-            "message": f"Missing fields: {', '.join(missing_fields)}"
-        }), 400
+        raise InvalidRequestError(
+            f"Missing fields: {', '.join(missing_fields)}"
+        )
 
     owner = data["owner"]
     evidence_note = data["evidence_note"]
 
     if not isinstance(owner, str) or not owner.strip():
-        return jsonify({
-            "error": "invalid_owner",
-            "message": "Owner must be a non-empty string."
-        }), 400
+        raise InvalidRequestError(
+            "Owner must be a non-empty string."
+        )
 
     if not isinstance(evidence_note, str) or not evidence_note.strip():
-        return jsonify({
-            "error": "invalid_evidence_note",
-            "message": "Evidence note is required."
-        }), 400
+        raise InvalidRequestError(
+            "Evidence note is required."
+        )
 
     try:
         UUID(action_id)
     except ValueError:
-        return jsonify({
-            "error": "invalid_action_id",
-            "message": "Invalid action ID format."
-        }), 400
+        raise InvalidRequestError("Invalid action ID format.") from None
 
-    try:
-        status = action_service.complete_action(
-            action_id=action_id,
-            owner=owner,
-            evidence_note=evidence_note,
-        )
+    status = action_service.complete_action(
+        action_id=action_id,
+        owner=owner,
+        evidence_note=evidence_note,
+    )
 
-        return jsonify({"status": status}), 200
+    return jsonify({"status": status}), 200
 
-    except LookupError as error:
-        message = str(error)
-
-        if message == "Associated case not found.":
-            return jsonify({
-                "error": "case_not_found",
-                "message": message,
-            }), 404
-
-        return jsonify({
-            "error": "action_not_found",
-            "message": message,
-        }), 404
-
-    except PermissionError as error:
-        return jsonify({
-            "error": "owner_permission_denied",
-            "message": str(error),
-        }), 403
-
-    except ValueError as error:
-        return jsonify({
-            "error": "invalid_action_status",
-            "message": str(error),
-        }), 409
-
-    except SQLAlchemyError:
-        return jsonify({
-            "error": "action_completion_failed",
-            "message": "Failed to complete action."
-        }), 500
-
-    
 
 @actions_bp.route("/actions/<action_id>/verify", methods=["POST"])
 def verify_action(action_id):
+
+    if not request.is_json:
+        raise UnsupportedMediaTypeError(
+            "Content-Type must be application/json."
+        )
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({
-            "error": "invalid_request",
-            "message": "A valid JSON object is required."
-        }), 400
+        raise InvalidRequestError(
+            "A valid JSON object is required."
+        )
 
     if "verifier_id" not in data:
-        return jsonify({
-            "error": "missing_fields",
-            "message": "Missing fields: verifier_id"
-        }), 400
+        raise InvalidRequestError(
+            "Missing fields: verifier_id"
+        )
 
     verifier_id = data["verifier_id"]
 
     if not isinstance(verifier_id, str) or not verifier_id.strip():
-        return jsonify({
-            "error": "invalid_verifier",
-            "message": "Verifier ID must be a non-empty string."
-        }), 400
+        raise InvalidRequestError(
+            "Verifier ID must be a non-empty string."
+        )
 
     try:
         UUID(action_id)
     except ValueError:
-        return jsonify({
-            "error": "invalid_action_id",
-            "message": "Invalid action ID format."
-        }), 400
+        raise InvalidRequestError("Invalid action ID format.") from None
 
-    try:
-        status = action_service.verify_action(
-            action_id,
-            verifier_id.strip()
-        )
+    status = action_service.verify_action(
+        action_id,
+        verifier_id
+    )
 
-        return jsonify({
-            "status": status
-        }), 200
-
-    except LookupError as error:
-        return jsonify({
-            "error": "action_not_found",
-            "message": str(error)
-        }), 404
-
-    except PermissionError:
-        return jsonify({
-            "error": "owner_permission_denied",
-            "message": "Action owner cannot verify their own action."
-        }), 403
-
-    except ValueError as error:
-        return jsonify({
-            "error": "invalid_action_status",
-            "message": str(error)
-        }), 409
-
-    except SQLAlchemyError:
-        return jsonify({
-            "error": "action_verification_failed",
-            "message": "Failed to verify action."
-        }), 500
+    return jsonify({
+        "status": status
+    }), 200

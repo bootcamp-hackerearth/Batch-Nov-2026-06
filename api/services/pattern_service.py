@@ -13,83 +13,95 @@ class PatternService:
         self.repository = repository or PatternRepository()
 
     def detect_patterns(self):
-        reports = self.repository.get_all_reports()
-        alerts = self.repository.get_all_alerts()
-
-        # Group reports by unit and event type.
-        groups = {}
-
-        for report in reports:
-            key = (report.unit_id, report.event_type)
-            groups.setdefault(key, []).append(report)
-
-        # Process each group.
-        for (unit_id, event_type), group_reports in groups.items():
-
-            group_reports.sort(key=lambda report: report.submitted_at)
-
-            # Check rolling time windows.
-            for current_report in group_reports:
-                window_end = current_report.submitted_at.date()
-                window_start = (
-                    window_end - timedelta(days=PATTERN_WINDOW_DAYS)
-                )
-
-                matching_reports = [
-                    report
-                    for report in group_reports
-                    if window_start
-                    <= report.submitted_at.date()
-                    <= window_end
-                ]
-
-                if len(matching_reports) < PATTERN_COUNT:
-                    continue
-
-                report_ids = {
-                    report.report_id for report in matching_reports
-                }
-
-                existing_alert = self._find_overlapping_alert(
-                    alerts,
-                    unit_id,
-                    event_type,
-                    window_start,
-                    window_end,
-                )
-
-                if existing_alert:
-                    existing_ids = set(existing_alert.report_ids)
-
-                    existing_alert.report_ids = (
-                        existing_alert.report_ids
-                        + [
-                            report_id
-                            for report_id in report_ids
-                            if report_id not in existing_ids
-                        ]
-                    )
-
-                else:
-                    new_alert = PatternAlertORM(
-                        unit_id=unit_id,
-                        event_type=event_type,
-                        window_start=window_start,
-                        window_end=window_end,
-                        report_ids=list(report_ids),
-                    )
-
-                    alerts.append(new_alert)
-
         try:
+            reports = self.repository.get_all_reports()
+            alerts = self.repository.get_all_alerts()
+
+            # Group reports by unit and event type.
+            groups = {}
+
+            for report in reports:
+                key = (report.unit_id, report.event_type)
+                groups.setdefault(key, []).append(report)
+
+            # Process each group.
+            for (unit_id, event_type), group_reports in groups.items():
+
+                group_reports.sort(key=lambda report: report.submitted_at)
+
+                # Check rolling time windows.
+                for current_report in group_reports:
+                    window_end = current_report.submitted_at.date()
+                    window_start = (
+                        window_end - timedelta(days=PATTERN_WINDOW_DAYS)
+                    )
+
+                    matching_reports = [
+                        report
+                        for report in group_reports
+                        if window_start
+                        <= report.submitted_at.date()
+                        <= window_end
+                    ]
+
+                    if len(matching_reports) < PATTERN_COUNT:
+                        continue
+
+                    report_ids = {
+                        report.report_id for report in matching_reports
+                    }
+
+                    existing_alert = self._find_overlapping_alert(
+                        alerts,
+                        unit_id,
+                        event_type,
+                        window_start,
+                        window_end,
+                    )
+
+                    if existing_alert:
+                        existing_ids = set(existing_alert.report_ids)
+
+                        existing_alert.report_ids = (
+                            existing_alert.report_ids
+                            + [
+                                report_id
+                                for report_id in report_ids
+                                if report_id not in existing_ids
+                            ]
+                        )
+
+                        existing_alert.window_start = min(
+                            existing_alert.window_start,
+                            window_start,
+                        )
+
+                        existing_alert.window_end = max(
+                            existing_alert.window_end,
+                            window_end,
+                        )
+
+                    else:
+                        new_alert = PatternAlertORM(
+                            unit_id=unit_id,
+                            event_type=event_type,
+                            window_start=window_start,
+                            window_end=window_end,
+                            report_ids=list(report_ids),
+                        )
+
+                        alerts.append(new_alert)
+
+        
             self.repository.save_alerts(alerts)
             db.session.commit()
+
+            return alerts
 
         except Exception:
             db.session.rollback()
             raise
 
-        return alerts
 
     @staticmethod
     def _find_overlapping_alert(

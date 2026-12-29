@@ -1,10 +1,14 @@
 import csv
 import io
-from datetime import date
+from datetime import date, datetime
 
 from api.repositories.report_repository import ReportRepository
 from api.repositories.case_repository import CaseRepository
 from exceptions import InvalidDateRangeError
+from api.errors import (
+    APIValidationError,
+    DataIntegrityError,
+)
 
 
 class ExportService:
@@ -22,6 +26,16 @@ class ExportService:
         self.case_repository = case_repository or CaseRepository()
 
     def export_csv(self, date_from: date, date_to: date):
+
+        if (
+            not isinstance(date_from, date)
+            or isinstance(date_from, datetime)
+            or not isinstance(date_to, date)
+            or isinstance(date_to, datetime)
+        ):
+            raise APIValidationError(
+                "Both dates must be valid dates."
+            )
 
         if date_from > date_to:
             raise InvalidDateRangeError(
@@ -48,7 +62,7 @@ class ExportService:
             case = cases_by_report_id.get(report.report_id)
 
             if case is None:
-                raise LookupError(
+                raise DataIntegrityError(
                     f"No investigation case found for report {report.report_id}"
                 )
 

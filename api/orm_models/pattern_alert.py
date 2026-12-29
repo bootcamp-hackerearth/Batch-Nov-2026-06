@@ -13,6 +13,11 @@ class PatternAlertORM(db.Model):
             "status IN ('new', 'reviewed', 'linked')",
             name="check_alert_status",
         ),
+
+        CheckConstraint(
+            "window_start <= window_end",
+            name="check_alert_window_dates",
+        ),
     )
 
     alert_id = db.Column(

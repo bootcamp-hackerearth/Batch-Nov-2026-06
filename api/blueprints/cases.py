@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from api.services.case_service import CaseService
 from uuid import UUID
-from sqlalchemy.exc import SQLAlchemyError
+from api.errors import InvalidRequestError, UnsupportedMediaTypeError
 
 cases_bp = Blueprint("cases", __name__)
 
@@ -12,41 +12,28 @@ def get_cases():
     status = request.args.get("status")
     priority = request.args.get("priority")
 
-    try:
-        cases = case_service.get_cases(
-            status=status,
-            priority=priority,
-        )
+    cases = case_service.get_cases(
+        status=status,
+        priority=priority,
+    )
 
-        return jsonify(cases), 200
-
-    except ValueError as error:
-        message = str(error)
-
-        if message == "Invalid case status.":
-            return jsonify({
-                "error": "invalid_status",
-                "message": message,
-            }), 400
-
-        if message == "Invalid case priority.":
-            return jsonify({
-                "error": "invalid_priority",
-                "message": message,
-            }), 400
-
-        raise
+    return jsonify(cases), 200
 
 
 @cases_bp.route("/cases/<case_id>/investigation", methods=["PATCH"])
 def update_investigation(case_id):
+
+    if not request.is_json:
+        raise UnsupportedMediaTypeError(
+            "Content-Type must be application/json."
+        )
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({
-            "error": "invalid_request",
-            "message": "A valid JSON object is required."
-        }), 400
+        raise InvalidRequestError(
+            "A valid JSON object is required."
+        )
 
     category = data.get("category")
     detail = data.get("detail")
@@ -54,106 +41,42 @@ def update_investigation(case_id):
     try:
         UUID(case_id)
     except ValueError:
-        return jsonify({
-            "error": "invalid_case_id",
-            "message": "Invalid case ID format."
-        }), 400
+        raise InvalidRequestError("Invalid case ID format.")
 
-    try:
-        status = case_service.update_investigation(
-            case_id=case_id,
-            category=category,
-            detail=detail,
-        )
+    status = case_service.update_investigation(
+        case_id=case_id,
+        category=category,
+        detail=detail,
+    )
 
-        return jsonify({"status": status}), 200
-
-    except ValueError as error:
-        message = str(error)
-
-        if message == "Invalid root cause category.":
-            return jsonify({
-                "error": "invalid_category",
-                "message": message,
-            }), 400
-
-        if message == "Investigation detail must be a non-empty string.":
-            return jsonify({
-                "error": "invalid_detail",
-                "message": message,
-            }), 400
-
-        raise
-
-    except LookupError as error:
-        return jsonify({
-            "error": "case_not_found",
-            "message": str(error),
-        }), 404
-
-    except PermissionError as error:
-        return jsonify({
-            "error": "case_closed",
-            "message": str(error),
-        }), 409
+    return jsonify({"status": status}), 200
 
 
 @cases_bp.route("/cases/<case_id>/close", methods=["POST"])
 def close_case(case_id):
+
+    if not request.is_json:
+        raise UnsupportedMediaTypeError(
+            "Content-Type must be application/json."
+        )
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({
-            "error": "invalid_request",
-            "message": "A valid JSON object is required."
-        }), 400
+        raise InvalidRequestError(
+            "A valid JSON object is required."
+        )
 
     closing_note = data.get("closing_note")
-
-    if not isinstance(closing_note, str) or not closing_note.strip():
-        return jsonify({
-            "error": "invalid_closing_note",
-            "message": "Closing note must be a non-empty string."
-        }), 400
 
     try:
         UUID(case_id)
     except ValueError:
-        return jsonify({
-            "error": "invalid_case_id",
-            "message": "Invalid case ID format."
-        }), 400
+        raise InvalidRequestError("Invalid case ID format.")
 
-    try:
-        status = case_service.close_case(
-            case_id,
-            closing_note
-        )
+    status = case_service.close_case(
+        case_id,
+        closing_note,
+    )
 
-        return jsonify({
-            "status": status
-        }), 200
-
-    except LookupError:
-        return jsonify({
-            "error": "case_not_found",
-            "message": "Investigation case not found."
-        }), 404
-
-    except PermissionError:
-        return jsonify({
-            "error": "case_closed",
-            "message": "Case is already closed."
-        }), 409
-
-    except ValueError as error:
-        return jsonify({
-            "error": "case_not_closable",
-            "message": str(error)
-        }), 422
-
-    except SQLAlchemyError:
-        return jsonify({
-            "error": "case_closure_failed",
-            "message": "Failed to close case."
-        }), 500
+    return jsonify({"status": status}), 200

@@ -1,12 +1,7 @@
-from api.orm_models import (
-    EventReportORM,
-    CaseORM,
-    ReporterIdentityORM,
-    NotificationORM,
-)
+from datetime import timedelta
 
 from api.extensions import db
-from datetime import timedelta
+from api.orm_models import EventReportORM
 
 class ReportRepository:
 
