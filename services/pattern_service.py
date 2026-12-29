@@ -1,20 +1,20 @@
 
 from datetime import timedelta
 
-from api.extensions import db
-from api.orm_models import EventReport, PatternAlertRecord
+from api.orm_models import PatternAlertRecord
 from config import PATTERN_COUNT, PATTERN_WINDOW_DAYS
+from repositories.pattern_repository import PatternRepository
 
 
 class PatternDetectionService:
 
+    def __init__(self):
+        self.repository = PatternRepository()
+
     def detect_patterns(self):
 
-        reports = EventReport.query.order_by(
-            EventReport.submitted_at
-        ).all()
-
-        alerts = PatternAlertRecord.query.all()
+        reports = self.repository.get_all_reports()
+        alerts = self.repository.get_all_alerts()
 
         groups = {}
 
@@ -56,6 +56,7 @@ class PatternDetectionService:
 
                 if existing_alert:
                     existing_ids = set(existing_alert.report_ids)
+
                     existing_alert.report_ids = list(
                         existing_ids | report_ids
                     )
@@ -63,9 +64,11 @@ class PatternDetectionService:
                     existing_alert.window_start = min(
                         existing_alert.window_start, window_start
                     )
+
                     existing_alert.window_end = max(
                         existing_alert.window_end, window_end
                     )
+
                 else:
                     new_alert = PatternAlertRecord(
                         unit_id=unit_id,
@@ -75,8 +78,12 @@ class PatternDetectionService:
                         report_ids=list(report_ids)
                     )
 
-                    db.session.add(new_alert)
+                    self.repository.add_alert(new_alert)
                     alerts.append(new_alert)
 
-        db.session.commit()
+        self.repository.save_changes()
+
         return alerts
+
+    def get_patterns(self):
+        return self.repository.get_all_alerts()
